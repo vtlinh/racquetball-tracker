@@ -8,7 +8,7 @@
  *
  * GET   { rev, Players: [[...]], Matches: [[...]], Scoring: [[...]], Restaurants: [[...]] }
  *       Each tab's rows under its header, as the text the cells show. `rev` names that content.
- * POST  { rev, set: { Players: [[...]], Matches: [[...]] } } replaces the rows of those tabs and
+ * POST  { rev, set: { Players: [[...]], Matches: [[...]], Restaurants: [[...]] } } replaces the rows of those tabs and
  *       answers like GET. When the sheet no longer matches `rev`, because another phone or a
  *       person changed it first, nothing is written and the answer has `stale: true`.
  */
@@ -19,7 +19,7 @@
  */
 
 const READ = ['Players', 'Matches', 'Scoring', 'Restaurants'];
-const WRITE = ['Players', 'Matches'];
+const WRITE = ['Players', 'Matches', 'Restaurants'];
 
 function doGet() {
   return json_(read_());
