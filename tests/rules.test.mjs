@@ -188,37 +188,45 @@ test('sitting out gives the exact place to the waiting player with the best clai
     assert.equal(lineup.bench.at(-1), 'Leo');
   }));
 
-test('after triples or singles the winner stays, and the sitter who has played less joins', () => {
+test('losers replace whoever is sitting out, unless more people are sitting out than lost', () => {
   const triples = { sides: [['Linh'], ['Doug'], ['Nate']], win: 0, game: 'Triples' };
-  const triplesBack = plan(['Linh', 'Doug', 'Nate', 'Rick'], [triples]);
-  assert.ok(triplesBack.sides.flat().includes('Linh'));
-  assert.ok(triplesBack.sides.flat().includes('Rick'));
-  assert.deepEqual(triplesBack.bench, []);
-
+  // One sitter and two losers: the sitter comes in and one loser sits. The court stays three.
+  often(() => {
+    const lineup = plan(['Linh', 'Doug', 'Nate', 'Rick'], [triples]);
+    const court = lineup.sides.flat();
+    assert.ok(court.includes('Linh') && court.includes('Rick'));
+    assert.equal(court.length, 3);
+    assert.equal(lineup.bench.length, 1);
+    assert.ok(['Doug', 'Nate'].includes(lineup.bench[0]));
+  });
+  // One sitter and one loser: they trade places.
   const singles = { sides: [['Linh'], ['Doug']], win: 0, game: 'Singles' };
-  const oneBack = plan(['Linh', 'Doug', 'Rick'], [singles]);
-  assert.ok(oneBack.sides.flat().includes('Linh'));
-  assert.ok(oneBack.sides.flat().includes('Rick'));
+  const traded = plan(['Linh', 'Doug', 'Rick'], [singles]);
+  sameNames(traded.sides.flat(), ['Linh', 'Rick']);
+  assert.deepEqual(traded.bench, ['Doug']);
 
-  // One seat too few for every sitter. Rick and Sam have played less than Leo and Tom, so they come in.
+  // More sitters than losers. Every loser sits, and only as many sitters come in.
+  // Rick and Sam have played less than Leo and Tom, so they are the ones who come in.
   const earlier = [match('Leo v Tom'), match('Leo v Tom'), match('Leo v Tom')];
   often(() => {
-    for (const [last, names] of [
-      [triples, ['Linh', 'Doug', 'Nate', 'Rick', 'Sam', 'Leo', 'Tom']],
-      [singles, ['Linh', 'Doug', 'Rick', 'Sam', 'Leo', 'Tom']],
-    ]) {
-      const court = plan(names, [...earlier, last]).sides.flat();
-      assert.ok(court.includes('Linh'), 'the winner stays');
-      assert.ok(court.includes('Rick') && court.includes('Sam'), 'the sitters who have played less join');
-      assert.equal(court.length, 4);
-    }
+    const triplesCourt = plan(['Linh', 'Doug', 'Nate', 'Rick', 'Sam', 'Leo', 'Tom'], [...earlier, triples]).sides.flat();
+    sameNames(triplesCourt, ['Linh', 'Rick', 'Sam']);
+    const singlesCourt = plan(['Linh', 'Doug', 'Rick', 'Sam', 'Leo', 'Tom'], [...earlier, singles]).sides.flat();
+    assert.equal(singlesCourt.length, 2);
+    assert.ok(singlesCourt.includes('Linh'));
+    assert.ok(singlesCourt.includes('Rick') || singlesCourt.includes('Sam'));
+    assert.ok(!singlesCourt.includes('Leo') && !singlesCourt.includes('Tom') && !singlesCourt.includes('Doug'));
   });
 });
 
 test('with nobody waiting, sitting out leaves three for triples, and the next win brings the player back', () => {
   const three = plan(FOUR, [], { sides: sides('Doug+Leo v Linh+Nate'), out: ['Doug'] });
   assert.deepEqual([three.sides.map((side) => side.length), three.bench], [[1, 1, 1], ['Doug']]);
-  sameNames(plan(FOUR, [{ sides: three.sides, win: 0, game: 'Triples' }]).sides.flat(), FOUR);
+  const back = plan(FOUR, [{ sides: three.sides, win: 0, game: 'Triples' }]);
+  assert.ok(back.sides.flat().includes('Doug'), 'the player who sat out comes back');
+  assert.ok(back.sides.flat().includes(three.sides[0][0]), 'the winner stays');
+  assert.equal(back.sides.flat().length, 3);
+  assert.equal(back.bench.length, 1);
 });
 
 test('a late arrival leaves a full court alone, and takes a free place ahead of someone who sat out', () => {

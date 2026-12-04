@@ -58,13 +58,17 @@
       .court .ball { z-index: 1; left: 46%; top: 40%; background: #2eba62; }
       /* Stats: the tint is the cell, and a day with no games leaves the cell empty. */
       .stats-card table { font-size: 12px; }
-      .stats-card th, .stats-card td { position: relative; padding: 0 !important; height: 28px; border: 0 !important; vertical-align: middle; }
+      .stats-card th, .stats-card td { position: relative; padding: 0 !important; border: 0 !important; vertical-align: middle; }
+      .stats-card th { height: 28px; }
+      .stats-card td { height: 40px; }
       .fill {
         position: absolute; inset: 0; box-sizing: border-box; display: flex; align-items: center; justify-content: flex-end;
-        gap: 4px; padding: 1px 4px; font-variant-numeric: tabular-nums; white-space: nowrap;
+        gap: 4px; padding: 1px 4px; overflow: hidden; font-variant-numeric: tabular-nums; white-space: nowrap;
       }
       .fill.start { justify-content: flex-start; }
-      .fill .pct { opacity: 0.65; font-size: 0.85em; }
+      /* Wins over games, then the rate under it, the way a phone column used to show a record. */
+      .fill.stack { flex-direction: column; justify-content: center; align-items: flex-end; gap: 1px; padding: 2px 4px; line-height: 1.15; }
+      .fill .pct { opacity: 0.65; font-size: 11px; }
       /* History: every person is the same height, winner and loser alike. */
       .person {
         display: inline-flex; align-items: center; height: 28px; max-height: 28px; box-sizing: border-box;
@@ -232,12 +236,28 @@
        *
        * The first four play and the rest wait. `out` wait whatever the order says. While the number
        * on the court stays the same, each newcomer takes the place of someone who left. When it
-       * changes, the court is split again. After a win `sides` is left out, so 3 and 4 decide.
+       * changes, the court is split again.
+       *
+       * After a win there is no court to keep. The winners stay, and losers trade places with the
+       * people sitting out, one for one. The losers who have played most take those places. When
+       * more people are sitting out than lost, every loser sits and only that many come in, the
+       * ones who have played least. A tie is left to chance.
        */
       const plan = (here, history, { sides = [], first = [], out = [] } = {}) => {
         const last = history.at(-1);
         const now = sides.flat();
         const played = tally(history.flatMap((m) => m.sides.flat()));
+        if (!now.length && !first.length && !out.length && last) {
+          const playedNames = last.sides.flat();
+          const winners = last.sides[last.win].filter((p) => here.includes(p));
+          const losers = playedNames.filter((p) => !winners.includes(p) && here.includes(p));
+          const sitting = here.filter((p) => !playedNames.includes(p));
+          const swaps = Math.min(sitting.length, losers.length);
+          const incoming = ordered(sitting, (p) => [played[p] || 0]).slice(0, swaps);
+          const leaving = ordered(losers, (p) => [-(played[p] || 0)]).slice(0, swaps);
+          const court = [...winners, ...losers.filter((p) => !leaving.includes(p)), ...incoming];
+          return { sides: split(court, history), bench: here.filter((p) => !court.includes(p)) };
+        }
         const rotation = (p) => (last?.sides[last.win].includes(p) ? 0 : last?.sides.flat().includes(p) ? 2 : 1);
         const claim = (p) => [!now.includes(p), !first.includes(p), rotation(p), played[p] || 0];
         const turn = ordered(here.filter((p) => !out.includes(p)), claim);
@@ -349,7 +369,7 @@
       import { Tooltip } from '@astryxdesign/core/Tooltip';
       import { VStack } from '@astryxdesign/core/VStack';
 
-      const SHEET = 'https://docs.google.com/spreadsheets/d/1-Xq1rC6uzf02Q6LDPJX9mW0BXcxGjsloohB-QLlYJ48';
+      const SHEET = 'https://docs.google.com/spreadsheets/d/109RhqZoesws9rdQiX4wP1U4RWSdd_4pGlFx_hef0e7s';
       // Browser key for restaurant hours from Google Places. Limited to https://vtlinh.github.io, so hours show only on the published page.
       const MAPS_KEY = 'AIzaSyCF5tEYtUNs_9D-Tse0i_e-DF2r27X5Jv8';
       const REPO = 'https://github.com/vtlinh/racquetball-tracker';
@@ -451,7 +471,7 @@
 
       /** The tint behind a number: red at 0, yellow at a half, green at 1. It fills the whole cell. */
       const tint = (at) => `hsl(${Math.round(120 * at)} 80% 45% / 0.3)`;
-      const fill = (at, children, start) => html`<div class=${`fill${start ? ' start' : ''}`} style=${at == null ? null : { background: tint(at) }}>${children}</div>`;
+      const fill = (at, children, start, stack) => html`<div class=${`fill${start ? ' start' : ''}${stack ? ' stack' : ''}`} style=${at == null ? null : { background: tint(at) }}>${children}</div>`;
       /** One person in the history. Winners and losers are the same height. */
       const person = (key, label, at) => html`<span class="person" key=${key} style=${{ background: tint(at) }}>${label}</span>`;
       /** Where a win rate sits when `even`, the rate an even player would have, is the middle. */
@@ -876,7 +896,7 @@
         const even = (game) => (game === 'Triples' ? 1 / 3 : 1 / 2);
         const record = (game) => (r) =>
           r[game].played
-            ? fill(against(rate(r, game), even(game)), html`<span>${r[game].wins}/${r[game].played}</span><span class="pct">(${Math.round(100 * rate(r, game))}%)</span>`)
+            ? fill(against(rate(r, game), even(game)), html`<span>${r[game].wins}/${r[game].played}</span><span class="pct">(${Math.round(100 * rate(r, game))}%)</span>`, false, true)
             : fill(null, '');
         // Each column's share of the width is also its floor. Together the floors fit a 360px phone, inside the card's border.
         const wide = (minWidth) => ({ width: proportional(minWidth, { minWidth }), align: 'end' });
