@@ -5,8 +5,8 @@ import { test } from 'node:test';
 
 const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const block = /<script id="rules">([\s\S]*?)<\/script>/.exec(page)[1];
-const names = 'gameOf, parseMatches, pointTable, matchPoints, standings, awards, teamKey, split, plan, shuffled, dinner';
-const { gameOf, parseMatches, pointTable, matchPoints, standings, awards, teamKey, split, plan, shuffled, dinner } =
+const names = 'gameOf, parseMatches, pointTable, matchPoints, standings, awards, teamKey, split, plan, spare, seat, shuffled, dinner';
+const { gameOf, parseMatches, pointTable, matchPoints, standings, awards, teamKey, split, plan, spare, seat, shuffled, dinner } =
   new Function(`${block}; return { ${names} };`)();
 
 /** `A+B v C+D` as sides, and as a match that the side at `win` won. */
@@ -20,38 +20,41 @@ const often = (check) => Array.from({ length: 200 }, (_, run) => check(run));
 // ---- Scoring ----
 
 const TABLE = { Triples: 4, Singles: 3, Doubles: 2 };
-// The sheet's Matches tab on 2026-12-01.
+// Doug 1, Leo 2, Linh 3, Nate 4, Rick 5. Played and Won are those ids, sorted.
+const PLAYERS = [[1, 'Doug'], [2, 'Leo'], [3, 'Linh'], [4, 'Nate'], [5, 'Rick']];
+const games = (rows) => parseMatches(rows, PLAYERS);
+// The sheet's Matches tab on 2026-12-01, as datetime plus who played and who won.
 const ROWS = [
-  ['2026-11-18', '20:09', 'Leo', 'Nate', 'Rick', 'Side 1'],
-  ['2026-11-18', '20:09', 'Rick', 'Nate', 'Leo', 'Side 2'],
-  ['2026-11-18', '20:43', 'Leo+Doug', 'Rick+Nate', '', 'Side 2'],
-  ['2026-11-18', '21:09', 'Nate+Leo', 'Rick+Doug', '', 'Side 2'],
-  ['2026-11-25', '19:24', 'Rick', 'Nate', 'Linh', 'Side 1'],
-  ['2026-11-25', '19:59', 'Rick+Nate', 'Leo+Linh', '', 'Side 1'],
-  ['2026-11-25', '20:47', 'Leo+Rick', 'Nate+Linh', '', 'Side 1'],
-  ['2026-11-25', '20:47', 'Rick+Linh', 'Nate+Leo', '', 'Side 1'],
-  ['2026-11-25', '23:31', 'Leo+Rick', 'Linh+Nate', '', 'Side 1'],
-  ['2026-12-01', '19:19', 'Rick+Nate', 'Leo+Linh', '', 'Side 1'],
-  ['2026-12-01', '19:48', 'Rick+Linh', 'Nate+Leo', '', 'Side 1'],
-  ['2026-12-01', '20:07', 'Nate+Linh', 'Leo+Rick', '', 'Side 2'],
-  ['2026-12-01', '20:33', 'Nate+Rick', 'Linh+Leo', '', 'Side 1'],
-  ['2026-12-01', '20:52', 'Rick', 'Leo', '', 'Side 1'],
+  ['2026-11-18 20:09', '2,4,5', '2'],
+  ['2026-11-18 20:09', '2,4,5', '4'],
+  ['2026-11-18 20:43', '1,2,4,5', '4,5'],
+  ['2026-11-18 21:09', '1,2,4,5', '1,5'],
+  ['2026-11-25 19:24', '3,4,5', '5'],
+  ['2026-11-25 19:59', '2,3,4,5', '4,5'],
+  ['2026-11-25 20:47', '2,3,4,5', '2,5'],
+  ['2026-11-25 20:47', '2,3,4,5', '3,5'],
+  ['2026-11-25 23:31', '2,3,4,5', '2,5'],
+  ['2026-12-01 19:19', '2,3,4,5', '4,5'],
+  ['2026-12-01 19:48', '2,3,4,5', '3,5'],
+  ['2026-12-01 20:07', '2,3,4,5', '2,5'],
+  ['2026-12-01 20:33', '2,3,4,5', '4,5'],
+  ['2026-12-01 20:52', '2,5', '5'],
 ];
 
 test('a Matches row becomes a match, and a row that is not a full result is skipped', () => {
   const rows = [
-    ['2026-11-18', '20:43', 'Leo+Doug', ' Rick + Nate ', '', 'side 2'],
-    ['', '20:00', 'A', 'B', '', 'Side 1'], // no date
-    ['11/18/2026', '20:00', 'A', 'B', '', 'Side 1'], // not YYYY-MM-DD
-    ['2026-11-18', '20:00', 'A', '', '', 'Side 1'], // one side
-    ['2026-11-18', '20:00', 'A', 'B', '', ''], // no winner
-    ['2026-11-18', '20:00', 'A', 'B', '', 'Side 3'], // the winner is not one of the sides
+    ['2026-11-18 20:43', '5, 1, 4, 2', '5,4'], // ids out of order: Nate and Rick won
+    ['', '1,2', '1'], // no datetime
+    ['11/18/2026 20:00', '1,2', '1'], // not YYYY-MM-DD
+    ['2026-11-18 20:00', '1', '1'], // one player
+    ['2026-11-18 20:00', '1,2', ''], // no winner
+    ['2026-11-18 20:00', '1,2', '3'], // the winner did not play
     ['2026-11-18'], // short row
-    ['2026-11-18', '', 'A', 'B', 'C', 'Side 3'],
+    ['2026-11-18T20:00', '1,2,3', '3'],
   ];
-  assert.deepEqual(parseMatches(rows), [
-    { row: 0, date: '2026-11-18', time: '20:43', ...match('Leo+Doug v Rick+Nate', 1) },
-    { row: 7, date: '2026-11-18', time: '', ...match('A v B v C', 2) },
+  assert.deepEqual(games(rows), [
+    { row: 0, date: '2026-11-18', time: '20:43', sides: [['Nate', 'Rick'], ['Doug', 'Leo']], win: 0, game: 'Doubles' },
+    { row: 7, date: '2026-11-18', time: '20:00', sides: [['Linh'], ['Doug'], ['Leo']], win: 0, game: 'Triples' },
   ]);
 });
 
@@ -74,7 +77,7 @@ test('every match sums to zero whatever the points, and a game the tab does not 
 });
 
 test('standings total the score, and the wins and games for each game', () => {
-  const rows = standings(parseMatches(ROWS), TABLE);
+  const rows = standings(games(ROWS), TABLE);
   const totals = rows.map((r) => [r.player, r.score, r.Total.wins, r.Total.played]);
   assert.deepEqual(totals, [
     ['Rick', 23, 12, 14],
@@ -88,7 +91,7 @@ test('standings total the score, and the wins and games for each game', () => {
 });
 
 test('standings of one day count only that day, and equal scores are listed by name', () => {
-  const day = parseMatches(ROWS).filter((m) => m.date === '2026-12-01');
+  const day = games(ROWS).filter((m) => m.date === '2026-12-01');
   const scores = standings(day, TABLE).map((r) => [r.player, r.score]);
   assert.deepEqual(scores, [['Rick', 11], ['Nate', 0], ['Linh', -4], ['Leo', -7]]);
   const tied = standings([match('Zed+Amy v Bob+Cat')], TABLE).map((r) => r.player);
@@ -97,7 +100,7 @@ test('standings of one day count only that day, and equal scores are listed by n
 
 test('the crown is the one top score and the poop the one bottom score, and a tie names nobody', () => {
   const scored = (...scores) => scores.map((score, i) => ({ player: 'ABC'[i], score }));
-  assert.deepEqual(awards(standings(parseMatches(ROWS), TABLE)), { crown: 'Rick', poop: 'Linh' });
+  assert.deepEqual(awards(standings(games(ROWS), TABLE)), { crown: 'Rick', poop: 'Linh' });
   assert.deepEqual(awards(scored(2, 2, -4)), { crown: null, poop: 'C' });
   assert.deepEqual(awards(scored(4, -2, -2)), { crown: 'A', poop: null });
   assert.deepEqual(awards(scored(3)), { crown: null, poop: null });
@@ -185,6 +188,33 @@ test('sitting out gives the exact place to the waiting player with the best clai
     assert.equal(lineup.bench.at(-1), 'Leo');
   }));
 
+test('after triples or singles the winner stays, and the sitter who has played less joins', () => {
+  const triples = { sides: [['Linh'], ['Doug'], ['Nate']], win: 0, game: 'Triples' };
+  const triplesBack = plan(['Linh', 'Doug', 'Nate', 'Rick'], [triples]);
+  assert.ok(triplesBack.sides.flat().includes('Linh'));
+  assert.ok(triplesBack.sides.flat().includes('Rick'));
+  assert.deepEqual(triplesBack.bench, []);
+
+  const singles = { sides: [['Linh'], ['Doug']], win: 0, game: 'Singles' };
+  const oneBack = plan(['Linh', 'Doug', 'Rick'], [singles]);
+  assert.ok(oneBack.sides.flat().includes('Linh'));
+  assert.ok(oneBack.sides.flat().includes('Rick'));
+
+  // One seat too few for every sitter. Rick and Sam have played less than Leo and Tom, so they come in.
+  const earlier = [match('Leo v Tom'), match('Leo v Tom'), match('Leo v Tom')];
+  often(() => {
+    for (const [last, names] of [
+      [triples, ['Linh', 'Doug', 'Nate', 'Rick', 'Sam', 'Leo', 'Tom']],
+      [singles, ['Linh', 'Doug', 'Rick', 'Sam', 'Leo', 'Tom']],
+    ]) {
+      const court = plan(names, [...earlier, last]).sides.flat();
+      assert.ok(court.includes('Linh'), 'the winner stays');
+      assert.ok(court.includes('Rick') && court.includes('Sam'), 'the sitters who have played less join');
+      assert.equal(court.length, 4);
+    }
+  });
+});
+
 test('with nobody waiting, sitting out leaves three for triples, and the next win brings the player back', () => {
   const three = plan(FOUR, [], { sides: sides('Doug+Leo v Linh+Nate'), out: ['Doug'] });
   assert.deepEqual([three.sides.map((side) => side.length), three.bench], [[1, 1, 1], ['Doug']]);
@@ -197,6 +227,47 @@ test('a late arrival leaves a full court alone, and takes a free place ahead of 
   const short = plan([...FOUR, 'Rick'], [], { sides: sides('Leo v Linh v Nate'), first: ['Rick'] });
   sameNames(short.sides.flat(), ['Leo', 'Linh', 'Nate', 'Rick']);
   assert.deepEqual(short.bench, ['Doug']);
+});
+
+test('five players set to play leave one out, and the one who just left the bench stays on', () => {
+  const five = ['Doug', 'Leo', 'Linh', 'Nate', 'Rick'];
+  assert.deepEqual(spare(['Doug', 'Leo', 'Linh', 'Nate'], [], () => 0), []);
+  often(() => {
+    const [out] = spare(five, ['Leo'], {}, Math.random);
+    assert.notEqual(out, 'Leo');
+    assert.ok(five.includes(out));
+    const [any] = spare(five, [], {}, Math.random);
+    assert.ok(five.includes(any));
+  });
+  assert.deepEqual(spare(five, ['Leo'], {}, () => 0), ['Doug']);
+  assert.deepEqual(spare(five, [], {}, () => 0.99), ['Rick']);
+  // Linh has played more than Nate or Rick, so Linh sits and the ones who played less stay.
+  assert.deepEqual(spare(five, ['Doug', 'Leo'], { Linh: 4, Nate: 1, Rick: 1 }, () => 0.99), ['Linh']);
+});
+
+test('someone back from rest can sit out, and the last winning pair stays unless they just came back', () => {
+  const five = ['Doug', 'Leo', 'Linh', 'Nate', 'Rick'];
+  // Doug and Leo won. Rick just left the bench, so the spare is Linh or Nate.
+  often(() => {
+    const [out] = spare(five, ['Rick', 'Doug', 'Leo'], {}, Math.random);
+    assert.ok(['Linh', 'Nate'].includes(out));
+  });
+  // Rick just came off rest with as many games as the others, so he can be the one who sits.
+  often(() => {
+    const [out] = spare(five, ['Doug', 'Leo'], {}, Math.random);
+    assert.ok(['Linh', 'Nate', 'Rick'].includes(out));
+  });
+  assert.deepEqual(spare(five, ['Doug', 'Leo'], {}, () => 0.99), ['Rick']);
+  // Rick has played less, so he stays and someone with more games sits.
+  assert.deepEqual(spare(five, ['Doug', 'Leo'], { Linh: 2, Nate: 2, Rick: 0 }, () => 0), ['Linh']);
+});
+
+test('the four who stay avoid both teams from the last match and use the least-played pairing', () => {
+  const history = [match('Doug+Leo v Linh+Nate'), match('Doug+Nate v Leo+Linh')];
+  const lineup = seat(['Doug', 'Leo', 'Linh', 'Nate', 'Rick'], history, ['Doug', 'Leo', 'Linh', 'Nate'], () => 0);
+  assert.deepEqual(lineup.bench, ['Rick']);
+  assert.equal(pairing(lineup.sides), pairing(sides('Doug+Linh v Leo+Nate')));
+  assert.ok(!lineup.sides.some((side) => teamKey(side) === 'Doug+Nate' || teamKey(side) === 'Leo+Linh'));
 });
 
 test('a player who leaves or rests is replaced in place by whoever is waiting', () => {
