@@ -5,8 +5,8 @@ import { test } from 'node:test';
 
 const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const block = /<script id="rules">([\s\S]*?)<\/script>/.exec(page)[1];
-const names = 'gameOf, parseMatches, pointTable, matchPoints, standings, awards, teamKey, split, plan, spare, seat, dinner';
-const { gameOf, parseMatches, pointTable, matchPoints, standings, awards, teamKey, split, plan, spare, seat, dinner } =
+const names = 'gameOf, parseMatches, pointTable, matchPoints, standings, awards, teamKey, split, plan, spare, seat, shuffled, dinner';
+const { gameOf, parseMatches, pointTable, matchPoints, standings, awards, teamKey, split, plan, spare, seat, shuffled, dinner } =
   new Function(`${block}; return { ${names} };`)();
 
 /** `A+B v C+D` as sides, and as a match that the side at `win` won. */
