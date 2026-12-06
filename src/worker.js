@@ -7,10 +7,10 @@ export default {
     if (url.pathname === '/api/version') {
       // `npm run site` writes the commit it built into version.json.
       const built = await env.ASSETS.fetch(new URL('/version.json', url));
-      const body = built.ok ? await built.json() : { commit: 'unknown' };
+      const body = built.ok ? await built.json().catch(() => ({ commit: 'unknown' })) : { commit: 'unknown' };
       return Response.json(body, { headers: { 'cache-control': 'no-store' } });
     }
-    if (url.pathname.startsWith('/api/')) {
+    if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
       return Response.json({ error: 'not found' }, { status: 404 });
     }
     return env.ASSETS.fetch(request);

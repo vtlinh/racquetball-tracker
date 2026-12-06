@@ -22,8 +22,8 @@ A page for a weekly racquetball group. It picks who plays next, records who won,
 ## Commands
 
 ```sh
-npm test      # node --test, no install needed
-npm run dev   # browser-sync on http://localhost:3000, reloads when index.html is saved
+npm test         # node --test, no install needed
+npm run dev      # browser-sync on http://localhost:3000, reloads when index.html is saved
 npm run site     # writes _site/index.html with the commit hash filled in, and _site/version.json
 npm run build    # npm test, then npm run site: what Cloudflare runs before it deploys
 npm run preview  # serves _site/ through the Worker on http://localhost:8787
