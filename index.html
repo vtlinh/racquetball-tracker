@@ -980,6 +980,16 @@
           setAsk({ title: 'Delete This Result?', description, actionLabel: 'Delete', actionVariant: 'destructive', onAction: () => save({ Matches: data.Matches.filter((_, at) => at !== m.row) }) });
         const lock = (next) => (localStorage.setItem('locked', next ? '1' : '0'), setLocked(next));
         const toggleLock = () => (locked ? setAsk({ title: 'Exit Read-Only Mode?', actionLabel: 'Yes', onAction: () => lock(false) }) : lock(true));
+        const reload = () =>
+          mutate()
+            .then(() => toast({ body: 'Reloaded the sheet.', type: 'success', isAutoHide: true }))
+            .catch(() => toast({ body: 'Could not reload the sheet. Check the connection.', type: 'error', isAutoHide: true }));
+        // The sheet button is gray like the other links, and opens a menu: load the sheet again now, or open it.
+        const sheetButton = (props) => html`<${IconButton} label="Google Sheet" icon=${fa('table')} variant="secondary" ...${props} />`;
+        const sheetItems = [
+          { label: 'Reload', icon: fa('arrows-rotate'), onClick: reload },
+          { label: 'Open', icon: fa('arrow-up-right-from-square'), href: SHEET, target: '_blank', rel: 'noopener' },
+        ];
 
         return html`
           <${Center} axis="horizontal" paddingInline=${2} paddingBlock=${3}>
@@ -987,7 +997,7 @@
               <${HStack} gap=${1} vAlign="center" hAlign="between">
                 <${Heading} level=${1}>Racquetball Tracker<//>
                 <${HStack} gap=${1}>
-                  ${link('Google Sheet', 'table', SHEET)}
+                  ${tip('Google Sheet: reload or open', html`<${DropdownMenu} renderTrigger=${sheetButton} items=${sheetItems} menuWidth=${170} alignment="end" />`)}
                   ${link('WhatsApp group', ['whatsapp', 'brands'], CHAT)}
                   ${link('This version on GitHub', ['github', 'brands'], /^[0-9a-f]{40}$/.test(COMMIT) ? `${REPO}/commit/${COMMIT}` : REPO)}
                 <//>
