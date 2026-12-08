@@ -1,8 +1,7 @@
-# Racquetball Tracker [![build](https://github.com/vtlinh/racquetball-tracker/actions/workflows/pages.yml/badge.svg)](https://github.com/vtlinh/racquetball-tracker/actions/workflows/pages.yml)
+# Racquetball Tracker [![build](https://github.com/vtlinh/racquetball-tracker/actions/workflows/publish.yml/badge.svg)](https://github.com/vtlinh/racquetball-tracker/actions/workflows/publish.yml)
 
-* [Racquetball tracker](https://racquetball.linh.vu/).
-* [Data](https://docs.google.com/spreadsheets/d/109RhqZoesws9rdQiX4wP1U4RWSdd_4pGlFx_hef0e7s).
-* [Hosting](docs/hosting.md).
+* [Racquetball tracker](https://racquetball.linh.vu/)
+* [Data](https://docs.google.com/spreadsheets/d/109RhqZoesws9rdQiX4wP1U4RWSdd_4pGlFx_hef0e7s)
 
 ## Development
 
