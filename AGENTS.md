@@ -15,25 +15,22 @@ A page for a weekly racquetball group. It picks who plays next, records who won,
 | `index.html` | The whole app: styles and libraries from CDNs, the rules, and the page. |
 | `apps-script/Code.gs` | The script pasted into the sheet. It is the only way the page changes the sheet. |
 | `tests/rules.test.mjs` | Unit tests for the rules: scoring, the lineup, and dinner. |
-| `src/worker.js`, `wrangler.jsonc` | The Cloudflare Worker that serves `_site/` and answers `/api/*`. Hosting glue, not part of the app. See `docs/hosting.md`. |
-| `.github/workflows/test.yml` | The `Test` workflow. Manual only: it runs the tests and builds the site when started by hand. Nothing deploys from GitHub. |
+| `.github/workflows/pages.yml` | The `Publish` workflow. Runs the tests and builds the site on every pull request and every push to `main` that changes more than docs, and on `main` also publishes `_site/` to the `gh-pages` branch with a `CNAME` for racquetball.linh.vu. It can also be started by hand. |
 | `docs/hosting.md` | How the site is hosted on Cloudflare. |
 
 ## Commands
 
 ```sh
-npm test         # node --test, no install needed
-npm run dev      # browser-sync on http://localhost:3000, reloads when index.html is saved
-npm run site     # writes _site/index.html with the commit hash filled in, and _site/version.json
-npm run build    # npm test, then npm run site: what Cloudflare runs before it deploys
-npm run preview  # serves _site/ through the Worker on http://localhost:8787
+npm test      # node --test, no install needed
+npm run dev   # browser-sync on http://localhost:3000, reloads when index.html is saved
+npm run site  # writes _site/index.html with the commit hash filled in
 ```
 
 `npm run dev` opens `/?api=`, which reads the public sheet and cannot change it. It runs with `--no-ghost-mode`, because browser-sync otherwise repeats one open browser's clicks in every other one. Never point a local page at the live script. To try changes to the sheet, deploy the script on a copy of the sheet and open `/?api=<that /exec URL>`.
 
 ## Rules for the code
 
-- Keep the app in `index.html`. There is no build step beyond `npm run site`, no bundler, and no second source file for the page. `src/worker.js` is only the hosting Worker.
+- Keep the app in `index.html`. There is no build step, no bundler, and no second source file.
 - Load every library from a CDN at an exact version, such as `19.3.1`. Never a range and never `latest`. The versions are in the `<link>` tags and the import map at the top of `index.html`.
 - Use a library before writing code: Astryx for every component and all layout, Font Awesome for every icon, Motion for animation, luxon for dates, lodash for collections, SWR for loading and polling, PapaParse for CSV. The rules block is the one exception, as below.
 - No custom CSS: no `<style>` block, no stylesheet, no `style` or `className` for looks. Lay out with Astryx props such as `gap`, `padding`, `hAlign`, and `wrap`. Icons are Font Awesome Pro duotone, `<i class="fa-duotone fa-solid fa-...">`, through the `fa()` helper. A brand logo is `fa-brands`. Pro loads from `ka-p.fontawesome.com` at an exact release with the owner's kit token, `a22be8527e`. The crown and the poop are the only emoji, kept for their colors. No image or icon files: the tab icon is Font Awesome's duotone racquet SVG, loaded from the same place. The one exception is the `Floor` component, the court's floor: Astryx has no court lines, no red border, and no ball, so those are drawn with inline `style`. Keep any such styling inside `Floor`. The second exception is `shade`, the tint behind a number in the stats table and in a score tag, because Astryx has no color scale. The fourth is the two vertical lines in the stats table: Astryx draws a line between every column or none, so a table plugin, `ruled`, gives the Singles and Total cells a border. The third is brown: Astryx has no brown card, so a resting player's box is an orange card whose background is pointed at the theme's brown, `BROWN`, on the box's own `<div>`. The app is wrapped in one `<div>` whose inline style points the theme's accent color at the theme's blue, so every button that does something is blue like a present player's box. A button that only opens another page (the sheet, WhatsApp, GitHub), shows information (the scoring note, dinner), or steps through a list (the period arrows) stays gray. Every control except a name on the court shows a hint the moment the pointer is over it, through the tip() helper. A button that deletes is red, with the trash icon. The trophy is a gold icon with no box behind it, colored with the one inline color the fa() helper takes. A player's box is a bare `<button>` around an Astryx `Card`, because the menu only opens from a real button and Astryx's button has no blue or orange.
@@ -92,6 +89,6 @@ A score is a tag with the same tint as the stats table: green for a gain, red fo
 
 ## Publishing
 
-The site is <https://racquetball.linh.vu/>, with <https://racquetball.vtlinh87.workers.dev/> as a backup. Both are one Cloudflare Worker, `racquetball`. Cloudflare Workers Builds builds and deploys every push to `main` that changes more than docs, so merging the pull request publishes it. `docs/hosting.md` has the whole setup.
+The site is <https://racquetball.linh.vu/>, served by GitHub Pages from the `gh-pages` branch. The old address, <https://vtlinh.github.io/racquetball-tracker/>, redirects there. The `Publish` workflow deploys every push to `main` that changes more than docs, so merging the pull request publishes it. `docs/hosting.md` has the whole setup.
 
-`npm run site` copies `index.html` to `_site/` and replaces `__GIT_SHA__` with the commit, so the GitHub button opens the commit that is live. It also writes `_site/version.json`, which the Worker serves at `/api/version`, so `curl https://racquetball.linh.vu/api/version` says which commit is live. Earlier versions installed a service worker, and `index.html` unregisters it.
+`npm run site` copies `index.html` to `_site/` and replaces `__GIT_SHA__` with the commit, so the GitHub button opens the commit that is live. Earlier versions installed a service worker, and `index.html` unregisters it.
