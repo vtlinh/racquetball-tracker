@@ -10,43 +10,108 @@
       type="image/svg+xml"
       href="https://ka-p.fontawesome.com/releases/v7.3.1/svgs/duotone/racquet.svg?token=a22be8527e"
     />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@astryxdesign/theme-neutral@0.7.17/fonts.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@astryxdesign/core@0.7.17/src/reset.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@astryxdesign/core@0.7.17/dist/astryx.css" />
-    <link
-      rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/@astryxdesign/theme-neutral@0.7.17/dist/theme.css"
-    />
     <link
       rel="stylesheet"
       href="https://ka-p.fontawesome.com/releases/v7.3.1/css/pro.min.css?token=a22be8527e"
     />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@awesome.me/webawesome@3.15.0/dist-cdn/styles/webawesome.css"
+    />
     <script type="importmap">
       {
         "imports": {
-          "react": "https://esm.sh/react@19.3.1",
-          "react/": "https://esm.sh/react@19.3.1/",
-          "react-dom": "https://esm.sh/react-dom@19.3.1",
-          "react-dom/": "https://esm.sh/react-dom@19.3.1/",
-          "htm": "https://esm.sh/htm@3.1.1",
-          "swr": "https://esm.sh/swr@2.5.1?external=react",
+          "solid-js": "https://cdn.jsdelivr.net/npm/solid-js@1.9.20/dist/solid.js",
+          "solid-js/web": "https://cdn.jsdelivr.net/npm/solid-js@1.9.20/web/dist/web.js",
+          "solid-js/html": "https://cdn.jsdelivr.net/npm/solid-js@1.9.20/html/dist/html.js",
+          "motion": "https://esm.sh/motion@14.14.0",
           "luxon": "https://esm.sh/luxon@3.7.2",
-          "motion/react": "https://esm.sh/motion@14.14.0/react?external=react,react-dom",
           "lodash-es": "https://esm.sh/lodash-es@4.18.1",
-          "papaparse": "https://esm.sh/papaparse@5.7.1",
-          "@astryxdesign/core/": "https://esm.sh/*@astryxdesign/core@0.7.17/",
-          "@astryxdesign/theme-neutral/": "https://esm.sh/*@astryxdesign/theme-neutral@0.7.17/",
-          "@stylexjs/stylex": "https://esm.sh/@stylexjs/stylex@0.19.2",
-          "intl-messageformat": "https://esm.sh/intl-messageformat@11.2.9",
-          "lucide-react": "https://esm.sh/*lucide-react@1.66.0",
-          "lucide-react/": "https://esm.sh/*lucide-react@1.66.0/"
+          "papaparse": "https://esm.sh/papaparse@5.7.1"
         }
       }
     </script>
+    <script type="module" src="https://cdn.jsdelivr.net/npm/@awesome.me/webawesome@3.15.0/dist-cdn/webawesome.loader.js"></script>
+    <style>
+      /* Web Awesome has layout classes (wa-stack, wa-cluster, wa-split) but no colored cards, court, or tint scale. */
+      body { margin: 0; }
+      main { max-width: 640px; margin: 0 auto; padding: 24px 16px; }
+      h1 { margin: 0; font-size: var(--wa-font-size-xl); white-space: nowrap; }
+      wa-details { --spacing: var(--wa-space-s); }
+      :root { --gold: #f2b10c; --red: #d6453d; --ball: 12px; }
+      .quiet { color: var(--wa-color-text-quiet); }
+      .nowrap { white-space: nowrap; }
+      .grow { flex: 1; min-width: 0; }
+      .keep { flex: none; max-width: 100%; }
+      .line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      wa-button.icon::part(base) { width: var(--wa-form-control-height); padding: 0; }
+      wa-button.trophy i { font-size: 1.5em; }
+      wa-button.hidden { visibility: hidden; pointer-events: none; }
+      wa-dialog.dinner::part(dialog) { max-height: 95dvh; }
+      button.bare { all: unset; cursor: pointer; display: block; }
+      button.bare:focus-visible { outline: var(--wa-focus-ring); border-radius: 8px; }
+
+      /* A player's box: blue playing, purple watching, brown resting, gray absent. */
+      .box { display: flex; gap: 8px; align-items: center; justify-content: center; height: 36px; box-sizing: border-box; border-radius: 8px; font-size: var(--wa-font-size-s); white-space: nowrap; }
+      .box.Playing { background: color-mix(in srgb, var(--wa-color-blue-60) 30%, transparent); font-weight: bold; }
+      .box.Watching { background: color-mix(in srgb, var(--wa-color-purple-60) 30%, transparent); }
+      .box.Resting { background: color-mix(in srgb, var(--wa-color-orange-40) 25%, color-mix(in srgb, var(--wa-color-gray-40) 25%, transparent)); font-style: italic; }
+      .box.Absent { background: color-mix(in srgb, var(--wa-color-gray-60) 25%, transparent); text-decoration: line-through; }
+
+      /* The court, drawn from above with the front wall on the right. Every line and the ball are absolute. */
+      .court { position: relative; display: flex; border: 3px solid var(--red); border-radius: 12px; background: color-mix(in srgb, var(--wa-color-green-60) 35%, transparent); }
+      .sides { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 16px; min-height: 136px; box-sizing: border-box; }
+      .sides.few { justify-content: center; }
+      .team { display: flex; align-items: center; gap: 8px; font-size: var(--wa-font-size-2xl); font-weight: bold; white-space: nowrap; }
+      .team wa-dropdown { font-size: inherit; }
+      .team .plus { font-weight: normal; color: var(--wa-color-text-quiet); }
+      .floor { position: relative; flex: 1; min-width: calc(5 * var(--ball)); }
+      .floor > i { position: absolute; background: var(--red); }
+      .rally { position: absolute; inset: 0 var(--ball) var(--ball) 0; }
+      .dot, .dot div { width: var(--ball); height: var(--ball); border-radius: 50%; }
+      .dot { position: absolute; left: 55%; top: 40%; color: #2eba62; }
+      .dot.copy, .face { background: currentColor; }
+      .face { position: relative; box-shadow: inset -1px -1.5px 2px #0006, 0 1px 2px #0006; }
+      .face > div { position: absolute; inset: 0; }
+      .half { opacity: 0; }
+      .shine { background: radial-gradient(circle at 32% 30%, #fffb, #fff0 42%, #0008 80%); }
+
+      /* A score or record, tinted red to yellow to green. The color is inline: it comes from `tint`. */
+      .tag { display: inline-flex; align-items: center; height: 28px; padding: 0 6px; border-radius: 6px; font-size: var(--wa-font-size-s); font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+      .tag.bold { font-weight: bold; }
+      .stats { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+      .stats th { font-size: var(--wa-font-size-xs); font-weight: normal; color: var(--wa-color-text-quiet); width: 16%; }
+      .stats th:first-child { width: auto; text-align: start; }
+      .stats th, .stats td { padding: 6px 8px; text-align: center; vertical-align: middle; border-bottom: 1px solid var(--wa-color-surface-border); }
+      .stats td:first-child { text-align: start; font-weight: bold; white-space: nowrap; }
+      .stats tr:last-child td { border-bottom: none; }
+      .stats.note { table-layout: auto; }
+      .stats.note th { width: auto; }
+      .stats.note td:first-child { font-weight: normal; }
+      .stats .ruled { border-inline-start: 1px solid var(--wa-color-neutral-border-loud); }
+      .stats button { all: unset; cursor: pointer; }
+      .cell { display: flex; gap: 4px; align-items: center; justify-content: center; border-radius: 6px; padding: 2px 6px; margin-inline: -6px; white-space: nowrap; }
+      .cell small { color: var(--wa-color-text-quiet); }
+      wa-card.flush::part(body) { padding: 0; }
+      @media (max-width: 599px) {
+        h1 { font-size: var(--wa-font-size-l); }
+        .team { font-size: var(--wa-font-size-xl); }
+        .sides { min-height: 112px; }
+        wa-button.trophy i { font-size: 1.25em; }
+        .cell { flex-direction: column; gap: 0; min-height: 44px; }
+      }
+
+      /* A restaurant in the dinner list. The pick is green and a place that is no option tonight is red. */
+      .place { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-radius: 8px; border: 1px solid var(--wa-color-surface-border); }
+      .place a { flex: 1; min-width: 0; color: inherit; text-decoration: none; }
+      .place.pick { background: var(--wa-color-success-fill-quiet); }
+      .place.out { background: var(--wa-color-danger-fill-quiet); }
+      .place.out b { color: var(--wa-color-text-quiet); }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
-
+    <main id="root"></main>
+    <wa-toast placement="bottom-center"></wa-toast>
     <script id="rules">
       // The rules for scoring, the lineup, and dinner: plain functions with no imports and no page or
       // network access, so tests/rules.test.mjs can run this block as it is.
@@ -215,38 +280,13 @@
     </script>
 
     <script type="module">
-      import { createElement, useEffect, useRef, useState } from 'react';
-      import { createRoot } from 'react-dom/client';
-      import htm from 'htm';
-      import useSWR from 'swr';
+      import { For, Show, createEffect, createMemo, createSignal, onCleanup, onMount, untrack } from 'solid-js';
+      import { render } from 'solid-js/web';
+      import html from 'solid-js/html';
+      import { animate } from 'motion';
       import Papa from 'papaparse';
       import { DateTime } from 'luxon';
-      import { motion, useReducedMotion } from 'motion/react';
       import { findLastIndex, groupBy, maxBy, orderBy, uniq, without } from 'lodash-es';
-      import { Theme } from '@astryxdesign/core/theme';
-      import { neutralTheme } from '@astryxdesign/theme-neutral/built';
-      import { AlertDialog } from '@astryxdesign/core/AlertDialog';
-      import { Badge } from '@astryxdesign/core/Badge';
-      import { Banner } from '@astryxdesign/core/Banner';
-      import { Card } from '@astryxdesign/core/Card';
-      import { ClickableCard } from '@astryxdesign/core/ClickableCard';
-      import { Center } from '@astryxdesign/core/Center';
-      import { Collapsible } from '@astryxdesign/core/Collapsible';
-      import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
-      import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
-      import { Heading } from '@astryxdesign/core/Heading';
-      import { useMediaQuery } from '@astryxdesign/core/hooks';
-      import { HStack } from '@astryxdesign/core/HStack';
-      import { IconButton } from '@astryxdesign/core/IconButton';
-      import { Link } from '@astryxdesign/core/Link';
-      import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
-      import { StackItem } from '@astryxdesign/core/Stack';
-      import { Spinner } from '@astryxdesign/core/Spinner';
-      import { proportional, Table } from '@astryxdesign/core/Table';
-      import { Text } from '@astryxdesign/core/Text';
-      import { useToast } from '@astryxdesign/core/Toast';
-      import { Tooltip } from '@astryxdesign/core/Tooltip';
-      import { VStack } from '@astryxdesign/core/VStack';
 
       const SHEET = 'https://docs.google.com/spreadsheets/d/109RhqZoesws9rdQiX4wP1U4RWSdd_4pGlFx_hef0e7s';
       // Browser key for restaurant hours from Google Places. Limited to racquetball.linh.vu, so hours show only on the published site.
@@ -257,18 +297,18 @@
       const ZONE = 'America/New_York';
       const HEADS = { Players: 'Players', Matches: 'Date', Scoring: 'Game', Restaurants: 'Name' }; // Each tab and its first header.
       const TABS = Object.keys(HEADS);
-      const GOLD = '#f2b10c'; // The trophy.
-      // What a player can be today, and the color of their box.
-      const STATES = { Playing: 'blue', Watching: 'purple', Resting: 'orange', Absent: 'gray' };
-      // And its icon: a racquet, a chair, a recliner, and a crossed-out person.
+      // What a player can be today, and its icon: a racquet, a chair, a recliner, and a crossed-out person.
       const ICONS = { Playing: ['racquet'], Watching: ['chair', 'duotone fa-regular'], Resting: ['person-seat-reclined'], Absent: ['user-slash'] };
-      // Astryx has no brown card, so a resting player's orange card takes the theme's brown.
-      const BROWN = { '--color-background-orange': 'color-mix(in srgb, var(--color-data-categorical-brown) 45%, transparent)' };
 
-      const html = htm.bind(createElement);
       // Every icon is Font Awesome duotone, except a brand's logo, which has one style.
       // `color` is for the one icon with a color of its own, the gold trophy.
-      const fa = (name, kind = 'duotone fa-solid', color) => html`<i className=${`fa-${kind} fa-${name}`} style=${color && { color }} aria-hidden="true" />`;
+      const fa = (name, kind = 'duotone fa-solid', color) => html`<i class=${`fa-${kind} fa-${name}`} style=${color ? { color } : {}} aria-hidden="true"></i>`;
+
+      // Web Awesome's light theme is the default, and its dark one is a class on the page.
+      const dark = matchMedia('(prefers-color-scheme: dark)');
+      const theme = () => document.documentElement.classList.toggle('wa-dark', dark.matches);
+      theme();
+      dark.addEventListener('change', theme);
 
       // ---- The sheet ----
 
@@ -327,37 +367,70 @@
         return sent;
       };
 
+      // The sheet as last loaded. It opens at once with the sheet as this phone last saw it, the fresh one replaces it
+      // when it arrives, and it is checked again every 10 seconds and when the page comes back into view.
+      const [sheet, setSheet] = createSignal(REMEMBERED);
+      const [failed, setFailed] = createSignal(false);
+      const refresh = async () => {
+        try {
+          const fresh = await load();
+          const text = JSON.stringify(fresh);
+          localStorage.setItem(MEMORY, text);
+          sync.rev = fresh.rev;
+          // An unchanged sheet changes nothing on the page, so an open menu stays open.
+          if (text !== JSON.stringify(sheet())) setSheet(fresh);
+        } catch (err) {
+          setFailed(true);
+          throw err;
+        }
+      };
+      const poll = () => sync.busy || refresh().catch(() => {});
+      setInterval(poll, 10000);
+      addEventListener('focus', poll);
+
       // ---- The page ----
 
       const playersIn = (matches) => uniq(matches.flatMap((m) => m.sides.flat()));
-      /** True on a phone. There, text and buttons are a size smaller and a row that cannot fit breaks in a chosen place. */
-      const useNarrow = () => useMediaQuery('(max-width: 599px)');
       const dayName = (date) => DateTime.fromISO(date).toFormat('ccc, dd-LLL-yy');
       /** `1 match`, `5 matches`, `3 days`. */
       const count = (n, one) => `${n} ${one}${n === 1 ? '' : one === 'match' ? 'es' : 's'}`;
       /** The crown and the poop are the two emoji on the page. Every other icon is Font Awesome. */
       const mark = (player, { crown, poop }) => (player === crown ? '👑' : player === poop ? '💩' : undefined);
-      /** A hint that shows the moment the pointer is over a control. Every control has one. */
-      const tip = (text, control, key) => html`<${Tooltip} key=${key} content=${text} delay=${0}>${control}<//>`;
-      const button = (label, icon, props) => tip(label, html`<${IconButton} label=${label} icon=${fa(...[icon].flat())} variant="primary" ...${props} />`);
-      /**
-       * A menu that opens from `face`, which can be anything. The menu only opens from a real button and
-       * Astryx's own has no colors, so the button around the face is bare.
-       */
-      const menu = (key, label, face, items) => {
-        const trigger = (props) => html`<button type="button" aria-label=${label} ...${props}>${face}</button>`;
-        return html`<${DropdownMenu} key=${key} renderTrigger=${trigger} items=${items} menuWidth=${170} />`;
-      };
-      // A button that only opens another page is gray. A button that does something is blue.
-      const link = (label, icon, href, props) => button(label, icon, { variant: 'secondary', href, target: '_blank', rel: 'noopener', ...props });
-      // So is a small button that steps through a list.
-      const nav = (label, icon, isDisabled, onClick) => button(label, icon, { variant: 'secondary', size: 'sm', isDisabled, onClick });
+      /** Only a dialog's or a card's own events count, not those that bubble up from a menu or a hint inside it. */
+      const own = (fn) => (event) => event.target === event.currentTarget && fn();
+      const toast = (body, variant = 'danger') => document.querySelector('wa-toast').create(body, { variant });
 
-      /**
-       * The tint behind a number: red at 0, yellow at a half, green at 1. Every colored number on the page uses it.
-       * Astryx has no color scale, so this is inline style, like the court's floor.
-       */
-      const shade = (at, inTable) => ({ background: `hsl(${Math.round(120 * at)} 80% 45% / 0.3)`, borderRadius: 6, padding: '2px 6px', marginInline: inTable && -6 });
+      /** A hint that shows the moment the pointer is over a control. Every control has one. */
+      let tips = 0;
+      const tip = (text, control) => {
+        control.id ||= `tip-${++tips}`;
+        return [control, html`<wa-tooltip for=${control.id} show-delay="0">${text}</wa-tooltip>`];
+      };
+      // A button that does something is blue. One that only opens another page, shows something, or steps through a list is gray.
+      const button = (label, icon, { variant = 'brand', size = 's', disabled = false, href = '', onClick } = {}) =>
+        tip(label, html`
+          <wa-button class="icon" variant=${variant} appearance="filled" size=${size} aria-label=${label} disabled=${disabled}
+            href=${href} target=${href ? '_blank' : ''} onClick=${onClick}>${fa(...[icon].flat())}</wa-button>
+        `);
+      const link = (label, icon, href) => button(label, icon, { variant: 'neutral', href });
+      const nav = (label, icon, disabled, onClick) => button(label, icon, { variant: 'neutral', size: 'xs', disabled, onClick });
+      /** A menu that opens from `trigger`. Each item has a label, an icon, and either `run` or `href`. */
+      const menu = (trigger, items) => {
+        trigger.slot = 'trigger';
+        return html`
+          <wa-dropdown on:wa-select=${(e) => items[e.detail.item.value].run?.()}>
+            ${trigger}
+            ${items.map((item, i) => html`
+              <wa-dropdown-item value=${String(i)} href=${item.href ?? ''} target=${item.href ? '_blank' : ''}>
+                <span slot="icon">${item.icon}</span>${item.label}<span slot="details">${item.end}</span>
+              </wa-dropdown-item>
+            `)}
+          </wa-dropdown>
+        `;
+      };
+
+      /** The tint behind a number: red at 0, yellow at a half, green at 1. Every colored number on the page uses it. */
+      const tint = (at) => ({ background: `hsl(${Math.round(120 * at)} 80% 45% / 0.3)` });
       /** Where a win rate sits when `even`, the rate an even player would have, is the middle. */
       const against = (rate, even) => (rate <= even ? rate / even / 2 : 0.5 + (rate - even) / (1 - even) / 2);
       /** Where a score sits by rank among `scores`: zero is the middle, the best gain is 1 and the worst loss is 0. */
@@ -366,21 +439,12 @@
         const share = side.filter((other) => Math.abs(other) <= Math.abs(score)).length / (side.length || 1);
         return 0.5 + (Math.sign(score) * share) / 2;
       };
-
       /** A score as a tag, tinted by its rank among `scores`. Alone, a gain is green, a loss red, and zero yellow. */
-      function Points({ score, scores = [score], name = '', icon = '', weight = 'medium' }) {
-        return html`
-          <${HStack} vAlign="center" height=${28} style=${shade(ranked(score, scores))}>
-            <${Text} size="sm" weight=${weight} textWrap="nowrap" hasTabularNumbers>${`${icon} ${name} ${signed(score)}`.trim()}<//>
-          <//>
-        `;
-      }
+      const points = ({ score, scores = [score], name = '', icon = '', bold }) =>
+        html`<span class=${bold ? 'tag bold' : 'tag'} style=${tint(ranked(score, scores))}>${`${icon ?? ''} ${name} ${signed(score)}`.trim()}</span>`;
 
-      // The court's floor is the one place with inline styles: Astryx has no lines and no ball.
-      const BALL = 12;
+      // The ball: six colors, then a blue and black half and a red and black half.
       const BALL_COLORS = ['#2eba62', '#367ee8', '#8a56de', '#e862ae', '#dc383e', '#0e0e12'];
-      const BALL_SHINE = 'radial-gradient(circle at 32% 30%, #fffb, #fff0 42%, #0008 80%)';
-      const BALL_SHADOW = 'inset -1px -1.5px 2px #0006, 0 1px 2px #0006';
       const CROSS = { left: 1.25, top: 0.9 }; // Seconds for the ball to cross the court's length, and its width.
       const TRAIL = [[0.07, 0.32], [0.15, 0.18], [0.25, 0.08]]; // Each copy behind the ball: seconds behind, and opacity.
       const loop = (duration, more) => ({ duration, repeat: Infinity, ease: 'linear', ...more });
@@ -388,23 +452,18 @@
       // After a hit it stays on the wall while it is squashed, then catches up with its straight path as it rounds out.
       const beat = (axis) => [0.06, 0.16].map((seconds) => seconds / (2 * CROSS[axis])); // The hold, and the spring back, as shares of a loop.
       const path = (axis, [hold, back] = beat(axis)) => ({ values: ['0%', '0%', `${200 * back}%`, '100%', '100%', `${100 - 200 * back}%`, '0%'], times: [0, hold, back, 0.5, 0.5 + hold, 0.5 + back, 1] });
-      const rally = (delay) => ({ left: loop(2 * CROSS.left, { delay, times: path('left').times }), top: loop(2 * CROSS.top, { delay, times: path('top').times }), color: loop(18, { delay }) });
       /**
-       * The squash against the two walls of one axis, all Motion keyframes: at each hit the ball is flat against the wall
-       * and wide along it, holds that for a moment, then springs back. The origin sits on the wall that was hit.
+       * The squash against the two walls of one axis: at each hit the ball is flat against the wall and wide
+       * along it, holds that for a moment, then springs back. The origin sits on the wall that was hit.
        */
-      const squash = (axis) => {
+      const squash = (el, axis) => {
         const [hold, back] = beat(axis);
         const hits = (to) => ({ values: [to, to, 1, 1, to, to, 1, 1], times: [0, hold, back, 0.4999, 0.5, 0.5 + hold, 0.5 + back, 1] });
         const origin = { values: [0, 0, 1, 1, 0, 0], times: [0, 0.25, 0.25, 0.75, 0.75, 1] };
         const [flat, wide, at] = axis === 'left' ? ['scaleX', 'scaleY', 'originX'] : ['scaleY', 'scaleX', 'originY'];
-        const parts = { [flat]: hits(0.64), [wide]: hits(1.46), [at]: origin };
-        return {
-          animate: Object.fromEntries(Object.entries(parts).map(([key, part]) => [key, part.values])),
-          transition: Object.fromEntries(Object.entries(parts).map(([key, part]) => [key, loop(2 * CROSS[axis], { times: part.times })])),
-        };
+        const parts = Object.entries({ [flat]: hits(0.64), [wide]: hits(1.46), [at]: origin });
+        animate(el, Object.fromEntries(parts.map(([key, part]) => [key, part.values])), Object.fromEntries(parts.map(([key, part]) => [key, loop(2 * CROSS[axis], { times: part.times })])));
       };
-      const RED = '#d6453d';
       // A court is 40 feet long and 20 wide (USA Racquetball rule 2.1). It is drawn from above with the front wall on the right.
       // The lines are drawn right of the names, so a name never runs over one. Along the court they are not to scale: they
       // sit at the quarter points of the space right of the names, which leaves room beside the names. The box lines are
@@ -412,178 +471,136 @@
       const along = (quarters) => `${25 * quarters}%`; // From the left of that space: 1 receiving line, 2 short line, 3 service line.
       const across = (feet) => `${(100 * feet) / 20}%`; // From a side wall.
       // The receiving line is broken: 21 inches out from each wall, then 6-inch lines 6 inches apart.
-      const solid = `linear-gradient(${RED} 0 0)`;
-      const BROKEN = `${solid} top / 100% ${across(1.75)} no-repeat, ${solid} bottom / 100% ${across(1.75)} no-repeat, repeating-linear-gradient(#0000 0 ${across(0.25)}, ${RED} 0 ${across(0.75)}, #0000 0 ${across(1)})`;
+      const solid = 'linear-gradient(var(--red) 0 0)';
+      const BROKEN = `${solid} top / 100% ${across(1.75)} no-repeat, ${solid} bottom / 100% ${across(1.75)} no-repeat, repeating-linear-gradient(#0000 0 ${across(0.25)}, var(--red) 0 ${across(0.75)}, #0000 0 ${across(1)})`;
 
       /**
-       * The court's floor, with a red line around it: `children`, the sides, on the left and the lines on
-       * the right. Left to right they are the broken receiving line, the short line, and the service line.
-       * In the service zone between the last two, a line near each side wall marks a doubles box and one
-       * further in marks a drive serve. The ball rallies in the space to the right of the names, so it
-       * bounces off them instead of passing through. It changes color, and its last two looks are a
-       * blue/black half and a red/black half, each spinning clockwise around its center.
+       * The court's floor, with a red line around it: `sides` on the left and the lines on the right. Left to right they
+       * are the broken receiving line, the short line, and the service line. In the service zone between the last two,
+       * a line near each side wall marks a doubles box and one further in marks a drive serve. The ball rallies in the
+       * space to the right of the names, so it bounces off them instead of passing through.
        */
-      function Floor({ children }) {
-        const still = useReducedMotion();
+      function Floor(sides) {
+        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
         // Six solid colors, then a blue/black half and a red/black half. Each look holds, then blends, across one loop.
         const looks = BALL_COLORS.length + 2;
         const cycle = looks * 3;
         const shown = [...BALL_COLORS, BALL_COLORS[1], BALL_COLORS[4]];
-        const colors = [];
-        const colorAt = [];
-        shown.forEach((color, i) => {
-          colors.push(color, color);
-          colorAt.push(i / looks, (i + 0.5) / looks);
-        });
-        colors.push(BALL_COLORS[0]);
-        colorAt.push(1);
+        const colors = [...shown.flatMap((color) => [color, color]), BALL_COLORS[0]];
+        const colorAt = [...shown.flatMap((_, i) => [i / looks, (i + 0.5) / looks]), 1];
         // A half is on for its own share of the loop, and spins clockwise around the ball's center.
         const halfWindow = (i) => {
-          const start = i / looks;
-          const end = (i + 1) / looks;
+          const [start, end] = [i / looks, (i + 1) / looks];
           return end >= 1
             ? { opacity: [0, 0, 1, 1, 0], times: [0, start, start + 0.0001, 0.999, 1] }
             : { opacity: [0, 0, 1, 1, 0, 0], times: [0, start, start + 0.0001, end, end + 0.0001, 1] };
         };
-        const round = { width: BALL, height: BALL, borderRadius: '50%' };
         // One moving dot: the ball itself, or a faint copy that starts later and so stays that far behind.
-        const dot = (delay, opacity, inside) => html`
-          <${motion.div}
-            key=${delay}
-            style=${{ ...round, position: 'absolute', left: '55%', top: '40%', opacity, color: BALL_COLORS[0], backgroundColor: inside ? undefined : 'currentColor' }}
-            animate=${still ? undefined : { left: path('left').values, top: path('top').values, color: colors }}
-            transition=${still ? undefined : { ...rally(delay), color: loop(cycle, { delay, times: colorAt }) }}
-          >
-            ${inside}
-          <//>
-        `;
-        // The ball's look sits inside two squashing layers, one for each pair of walls, so both squashes can show at once.
-        // The moving dot carries the color as its text color, and the innermost layer paints with it.
-        const half = (pair, i) => {
-          const face = { opacity: halfWindow(i).opacity, rotate: [0, 360] };
-          return html`
-            <${motion.div}
-              key=${pair[0]}
-              style=${{ ...round, position: 'absolute', inset: 0, backgroundImage: `conic-gradient(${pair[0]} 0 180deg, ${pair[1]} 180deg 360deg)` }}
-              animate=${still ? { opacity: 0 } : face}
-              transition=${still ? undefined : { opacity: loop(cycle, { times: halfWindow(i).times }), rotate: loop(1.5) }}
-            />
-          `;
+        // The dot carries the color as its text color, and the ball's face paints with it.
+        const rally = (el, delay) => {
+          const [left, top] = [path('left'), path('top')];
+          animate(el, { left: left.values, top: top.values, color: colors }, {
+            left: loop(2 * CROSS.left, { delay, times: left.times }),
+            top: loop(2 * CROSS.top, { delay, times: top.times }),
+            color: loop(cycle, { delay, times: colorAt }),
+          });
         };
-        const ball = html`
-          <${motion.div} style=${round} ...${still ? {} : squash('left')}>
-            <${motion.div} style=${{ ...round, position: 'relative', backgroundColor: 'currentColor', boxShadow: BALL_SHADOW }} ...${still ? {} : squash('top')}>
-              ${[[BALL_COLORS[1], BALL_COLORS[5]], [BALL_COLORS[4], BALL_COLORS[5]]].map((pair, i) => half(pair, BALL_COLORS.length + i))}
-              <div style=${{ ...round, position: 'absolute', inset: 0, backgroundImage: BALL_SHINE }} />
-            <//>
-          <//>
-        `;
-        const line = (style, key) => html`<div key=${key} style=${{ position: 'absolute', background: RED, ...style }} />`;
-        const zone = { left: along(2), width: along(1), height: 2 };
+        const halves = [[BALL_COLORS[1], BALL_COLORS[5]], [BALL_COLORS[4], BALL_COLORS[5]]].map((pair, i) => {
+          const el = html`<div class="half" style=${{ 'background-image': `conic-gradient(${pair[0]} 0 180deg, ${pair[1]} 180deg 360deg)` }}></div>`;
+          const { opacity, times } = halfWindow(BALL_COLORS.length + i);
+          if (!still) animate(el, { opacity, rotate: [0, 360] }, { opacity: loop(cycle, { times }), rotate: loop(1.5) });
+          return el;
+        });
+        // The ball's look sits inside two squashing layers, one for each pair of walls, so both squashes can show at once.
+        const face = html`<div class="face">${halves}<div class="shine"></div></div>`;
+        const ball = html`<div class="dot"><div>${face}</div></div>`;
+        const copies = still ? [] : TRAIL.map(([delay, opacity]) => [delay, html`<div class="dot copy" style=${{ opacity }}></div>`]);
+        if (!still) {
+          squash(ball.firstChild, 'left');
+          squash(face, 'top');
+          [[0, ball], ...copies].forEach(([delay, el]) => rally(el, delay));
+        }
+        const line = (style) => html`<i style=${style}></i>`;
+        const zone = { left: along(2), width: along(1), height: '2px' };
         return html`
-          <div style=${{ position: 'relative', display: 'flex', border: `3px solid ${RED}`, borderRadius: 'inherit' }}>
-            <div style=${{ position: 'relative', zIndex: 1 }}>${children}</div>
-            <div style=${{ position: 'relative', flex: 1, minWidth: 5 * BALL }}>
-              ${line({ insetBlock: 0, left: along(1), width: 2, background: BROKEN })}
-              ${line({ insetBlock: 0, left: along(2), width: 2 })}
-              ${line({ insetBlock: 0, left: along(3), width: 2 })}
-              ${['13%', '23%'].flatMap((from) => [line({ ...zone, top: from }, from), line({ ...zone, bottom: from }, `-${from}`)])}
-              <div style=${{ position: 'absolute', inset: `0 ${BALL}px ${BALL}px 0` }}>
-                ${!still && TRAIL.map(([delay, opacity]) => dot(delay, opacity))}
-                ${dot(0, 1, ball)}
-              </div>
+          <div class="court">
+            ${sides}
+            <div class="floor">
+              ${line({ top: 0, bottom: 0, left: along(1), width: '2px', background: BROKEN })}
+              ${line({ top: 0, bottom: 0, left: along(2), width: '2px' })}
+              ${line({ top: 0, bottom: 0, left: along(3), width: '2px' })}
+              ${['13%', '23%'].flatMap((from) => [line({ ...zone, top: from }), line({ ...zone, bottom: from })])}
+              <div class="rally">${copies.map(([, el]) => el)}${ball}</div>
             </div>
           </div>
         `;
       }
 
-      /** The check-in row, the players sitting out, and the court. */
-      function Lineup({ roster, sides, bench, resting, stars, canEdit, onWin, onState, onSit }) {
-        const court = sides.flat();
-        const here = [...court, ...bench];
-        // On a phone the names and trophies are a size smaller. `tall` fits three sides, so the court is one height for every game.
-        const narrow = useNarrow();
-        const [size, trophy, tall] = narrow ? ['xl', 'md', 3 * 32 + 16] : ['2xl', 'lg', 3 * 40 + 16];
+      /** The check-in row and the court. */
+      function Lineup({ app }) {
+        const { roster, sides, bench, resting, stars, canEdit } = app;
+        const court = () => sides().flat();
+        const stateOf = (name) => (resting().includes(name) ? 'Resting' : bench().includes(name) ? 'Watching' : court().includes(name) ? 'Playing' : 'Absent');
         // Every player's box is as wide as the longest name needs.
-        const width = `${(0.62 * Math.max(...roster.map((name) => name.length)) + 4.2).toFixed(1)}em`;
+        const width = () => `${(0.62 * Math.max(...roster().map((name) => name.length)) + 4.2).toFixed(1)}em`;
         // One row when the boxes fit. Otherwise three, then the remaining two, rather than four and one.
-        const rowRef = useRef(null);
-        const [split, setSplit] = useState(narrow);
-        useEffect(() => {
-          const el = rowRef.current;
-          if (!el) return undefined;
+        const [split, setSplit] = createSignal(innerWidth < 600);
+        let row;
+        onMount(() => {
           const measure = () => {
-            const cards = [...el.querySelectorAll('[data-player]')];
-            if (cards.length < 2) return setSplit(false);
-            const row = cards[0].parentElement?.parentElement;
-            const gap = parseFloat(row ? getComputedStyle(row).columnGap : '') || 8;
-            const need = cards.reduce((sum, card) => sum + card.getBoundingClientRect().width, 0) + gap * (cards.length - 1);
-            setSplit(el.clientWidth + 1 < need);
+            const boxes = row.querySelectorAll('.box');
+            const need = [...boxes].reduce((sum, box) => sum + box.getBoundingClientRect().width + 8, -8);
+            setSplit(boxes.length > 1 && row.clientWidth + 1 < need);
           };
-          measure();
           const watcher = new ResizeObserver(measure);
-          watcher.observe(el);
-          return () => watcher.disconnect();
-        }, [roster.join(), width]);
+          watcher.observe(row);
+          onCleanup(() => watcher.disconnect());
+        });
+        const box = (name) => () => {
+          const state = () => stateOf(name);
+          const card = () => html`
+            <div class=${`box ${state()}`} style=${{ width: width() }}>
+              ${fa(...ICONS[state()])}<span>${[name, mark(name, stars())].filter(Boolean).join(' ')}</span>
+            </div>
+          `;
+          if (!canEdit()) return card();
+          const items = Object.keys(ICONS).map((label) => ({ label, icon: fa(...ICONS[label]), end: state() === label && fa('check'), run: () => state() !== label && app.setState(name, label) }));
+          const trigger = html`<button type="button" class="bare" aria-label=${`${name}: ${state()}`}>${card()}</button>`;
+          return tip(`${name} is ${state().toLowerCase()}. Tap to change.`, menu(trigger, items));
+        };
         // A name on the court opens a menu: sit out and wait, sit out and rest, or trade places with someone who is waiting.
         const player = (name) => {
-          const text = html`<${Text} key=${name} size=${size} weight="bold" textWrap="nowrap">${name}<//>`;
-          return !canEdit
-            ? text
-            : menu(name, `${name}: sit out or swap`, text, [
-                { label: 'Sit Out', icon: fa(...ICONS.Watching), onClick: () => onSit(name) },
-                { label: 'Sit Out & Rest', icon: fa(...ICONS.Resting), onClick: () => onState(name, 'Resting') },
-                ...bench.map((other) => ({ label: `Swap with ${other}`, icon: fa('right-left'), onClick: () => onSit(name, other) })),
-              ]);
+          const text = html`<span>${name}</span>`;
+          if (!canEdit()) return text;
+          return menu(html`<button type="button" class="bare" aria-label=${`${name}: sit out or swap`}>${text}</button>`, [
+            { label: 'Sit Out', icon: fa(...ICONS.Watching), run: () => app.sitOut(name) },
+            { label: 'Sit Out & Rest', icon: fa(...ICONS.Resting), run: () => app.setState(name, 'Resting') },
+            ...bench().map((other) => ({ label: `Swap with ${other}`, icon: fa('right-left'), run: () => app.sitOut(name, other) })),
+          ]);
         };
-        // A side is one line: its trophy, then its names with a plus between them.
-        const team = (side, i) => html`
-          <${HStack} key=${i} gap=${1} vAlign="center">
-            <span style=${{ display: 'inline-flex', visibility: canEdit ? 'visible' : 'hidden', pointerEvents: canEdit ? undefined : 'none' }}>
-              ${button(`${side.join(' + ')} won`, ['trophy', undefined, GOLD], { variant: 'ghost', size: trophy, onClick: () => canEdit && onWin(i) })}
-            </span>
-            ${side.flatMap((name, at) => [at > 0 && html`<${Text} key=${at} size=${size} color="secondary">+<//>`, player(name)])}
-          <//>
+        // A side is one line: its trophy, then its names with a plus between them. Read-only hides the trophy but keeps its place.
+        const team = (side, i) => {
+          const trophy = button(`${side.join(' + ')} won`, ['trophy', undefined, 'var(--gold)'], { variant: 'neutral', onClick: () => canEdit() && app.win(i) });
+          trophy[0].setAttribute('appearance', 'plain');
+          trophy[0].classList.add('trophy');
+          trophy[0].classList.toggle('hidden', !canEdit());
+          return html`<div class="team">${trophy}${side.flatMap((name, at) => [at > 0 && html`<span class="plus">+</span>`, player(name)])}</div>`;
+        };
+        const empty = () => (court().length + bench().length ? 'Need at least 2 players' : canEdit() ? 'Check in who’s here above' : 'Nobody is checked in');
+        const sidesBox = html`
+          <div class=${() => (sides().length < 2 ? 'sides few' : 'sides')}>
+            ${() => (sides().length < 2 ? html`<span class="quiet">${empty()}</span>` : sides().map(team))}
+          </div>
         `;
-        const empty = here.length ? 'Need at least 2 players' : canEdit ? 'Check in who’s here above' : 'Nobody is checked in';
         return html`
-          <${VStack} gap=${3}>
-            <div ref=${rowRef} style=${{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-              ${(split ? [roster.slice(0, 3), roster.slice(3)] : [roster]).filter((group) => group.length).map((group, row) => html`
-                <${HStack} key=${row} gap=${1} vAlign="center" hAlign="center" wrap="nowrap">
-                  ${group.map((name) => {
-                    const state = resting.includes(name) ? 'Resting' : bench.includes(name) ? 'Watching' : court.includes(name) ? 'Playing' : 'Absent';
-                    const text = [name, mark(name, stars)].filter(Boolean).join(' ');
-                    const card = html`
-                      <${Card} variant=${STATES[state]} padding=${1.5} width=${width} height=${36}>
-                        <${HStack} gap=${1} vAlign="center" hAlign="center" height="100%">
-                          ${fa(...ICONS[state])}
-                          <${Text} size="sm" weight=${state === 'Playing' ? 'bold' : 'normal'} hasStrikethrough=${state === 'Absent'} textWrap="nowrap">
-                            ${state === 'Resting' ? html`<em>${text}</em>` : text}
-                          <//>
-                        <//>
-                      <//>
-                    `;
-                    const items = Object.keys(STATES).map((label) => ({
-                      label,
-                      icon: fa(...ICONS[label]),
-                      endContent: state === label && fa('check'),
-                      onClick: () => state !== label && onState(name, label),
-                    }));
-                    const face = canEdit ? tip(`${name} is ${state.toLowerCase()}. Tap to change.`, menu(name, `${name}: ${state}`, card, items), name) : card;
-                    return html`<div key=${name} data-player=${name} style=${{ width, flexShrink: 0, ...BROWN }}>${face}</div>`;
-                  })}
-                <//>
+          <div class="wa-stack wa-gap-l">
+            <div ref=${(el) => (row = el)} class="wa-stack wa-gap-xs wa-align-items-center">
+              ${() => (split() ? [roster().slice(0, 3), roster().slice(3)] : [roster()]).filter((group) => group.length).map((group) => html`
+                <div class="wa-cluster wa-gap-xs wa-flex-nowrap">${group.map(box)}</div>
               `)}
             </div>
-            <${Card} variant="green" padding=${0}>
-              <${Floor}>
-                <${VStack} padding=${2} vAlign=${sides.length < 2 ? 'center' : 'between'} hAlign="start" minHeight=${tall}>
-                  ${sides.length < 2 ? html`<${Text} color="secondary">${empty}<//>` : sides.map(team)}
-                <//>
-              <//>
-            <//>
-          <//>
+            ${Floor(sidesBox)}
+          </div>
         `;
       }
 
@@ -592,7 +609,7 @@
        * `until` is that moment in milliseconds and `at` reads `8pm`. A place closed all day has an `until` of 0,
        * and one open 24 hours has no end. A place Google does not answer for, or has no hours for, is left out.
        */
-      const closings = async ([, ids, date]) => {
+      const closings = async (ids, date) => {
         const start = DateTime.fromISO(date, { zone: ZONE });
         const day = start.weekday % 7; // Google counts days from Sunday as 0, and may leave a 0 out.
         const one = async (id) => {
@@ -640,33 +657,26 @@
         // One button opens the phone's own share sheet with the place's name and map link. WhatsApp is in that
         // sheet, and so is the Tesla app, which sends the place to the car. Closing the sheet is not an error.
         // The text is the name alone, with no words around it, so the car has nothing to misread as an address.
-        const toast = useToast();
         const share = () =>
           navigator.share
             ? navigator.share({ title: place.name, text: place.name, url: map }).catch(() => {})
-            : toast({ body: 'This browser cannot share. Open the page on a phone.', type: 'error', isAutoHide: true });
+            : toast('This browser cannot share. Open the page on a phone.');
         // The whole card is the link to the map. Its share button does its own thing.
         const label = `Open ${place.name} in Google Maps`;
         const card = html`
-          <${ClickableCard} label=${label} href=${map} target="_blank" variant=${isPick ? 'green' : isOut ? 'red' : 'default'} padding=${2}>
-            <${HStack} gap=${1} vAlign="center" hAlign="between">
-              <${StackItem} size="fill">
-              <${VStack} gap=${0}>
-                <${Text} maxLines=${1} hasTruncateTooltip=${false}>
-                  <${Text} weight="bold" color=${isOut ? 'secondary' : 'primary'}>${place.name}<//>
-                  ${place.cuisine && html`<${Text} size="sm" color="secondary">${` (${place.cuisine})`}<//>`}
-                <//>
-                <${HStack} gap=${1} vAlign="center">
-                  ${note && html`<${Text} type="supporting" color="secondary" maxLines=${1} hasTruncateTooltip=${false}>${note}<//>`}
-                  ${isPick && html`<${Badge} label="Recommended" variant="green" />`}
-                <//>
-              <//>
-              <//>
-              ${button(`Share ${place.name}`, 'share-nodes', { variant: 'secondary', size: 'sm', onClick: share })}
-            <//>
-          <//>
+          <a href=${map} target="_blank" rel="noopener" aria-label=${label}>
+            <div class="line"><b>${place.name}</b>${place.cuisine && html`<small class="quiet">${` (${place.cuisine})`}</small>`}</div>
+            <div class="line wa-cluster wa-gap-xs wa-flex-nowrap">
+              ${note && html`<small class="quiet line">${note}</small>`}
+              ${isPick && html`<wa-badge variant="success" appearance="filled">Recommended</wa-badge>`}
+            </div>
+          </a>
         `;
-        return tip(label, card);
+        return html`
+          <div class=${`place ${isPick ? 'pick' : isOut ? 'out' : ''}`}>
+            ${tip(label, card)}${button(`Share ${place.name}`, 'share-nodes', { variant: 'neutral', size: 'xs', onClick: share })}
+          </div>
+        `;
       }
 
       /**
@@ -674,363 +684,322 @@
        * rotation among the places that suit who is here and are open for at least another hour. A place that
        * someone here does not like, or that it is too late for, is red and dimmed.
        */
-      function Dinner({ places, days, isOpen: isShown, onOpenChange }) {
-        const here = days.at(-1) ?? [];
-        const now = Date.now();
-        const ids = places.filter(isPinned).map((p) => p.where);
+      function Dinner({ app }) {
         // Asked once for each place, when the dialog first opens, and not again until the page is reloaded.
-        const once = { revalidateIfStale: false, revalidateOnFocus: false, revalidateOnReconnect: false };
-        const today = DateTime.now().setZone(ZONE).toISODate();
-        const { data: closing = {} } = useSWR(isShown && ids.length > 0 && ['closing', ids, today], closings, once);
-        const shut = (place) => isShut(closing[place.where], now);
-        const pick = dinner(places.filter((p) => !shut(p)), days);
-        const rank = (place) => (place === pick ? 0 : isOpen(place, here) && !shut(place) ? 1 : 2);
-        const listed = [...places].sort((a, b) => rank(a) - rank(b));
+        const [closing, setClosing] = createSignal({});
+        let asked = false;
+        createEffect(() => {
+          const ids = app.places().filter(isPinned).map((p) => p.where);
+          if (!app.meal() || asked || !ids.length) return;
+          asked = true;
+          closings(ids, app.today()).then(setClosing);
+        });
+        const list = () => {
+          const here = app.attendance().at(-1) ?? [];
+          const now = Date.now();
+          const shut = (place) => isShut(closing()[place.where], now);
+          const pick = dinner(app.places().filter((p) => !shut(p)), app.attendance());
+          const rank = (place) => (place === pick ? 0 : isOpen(place, here) && !shut(place) ? 1 : 2);
+          return [...app.places()].sort((a, b) => rank(a) - rank(b)).map((place) => Place({ place, isPick: place === pick, isOut: rank(place) === 2, closes: closing()[place.where], dislike: objectors(place, here) }));
+        };
         return html`
-          <${Dialog} isOpen=${isShown} onOpenChange=${onOpenChange} purpose="info" maxHeight="95dvh">
-            <${DialogHeader} title="Dinner Tonight" onOpenChange=${onOpenChange} />
-            <div style=${{ maxHeight: '80dvh', overflow: 'auto' }}>
-              <${VStack} gap=${1} padding=${4}>
-                ${listed.length === 0 && html`<${Text} color="secondary">No restaurant yet<//>`}
-                ${listed.map((place) => html`<${Place} key=${place.name} place=${place} isPick=${place === pick} isOut=${rank(place) === 2} closes=${closing[place.where]} dislike=${objectors(place, here)} />`)}
-              <//>
-            </div>
-          <//>
+          <wa-dialog class="dinner" label="Dinner Tonight" light-dismiss open=${app.meal} on:wa-hide=${own(() => app.setMeal(false))}>
+            <div class="wa-stack wa-gap-2xs">${() => (app.places().length ? list() : html`<span class="quiet">No restaurant yet</span>`)}</div>
+          </wa-dialog>
         `;
       }
 
       /** One day's results: the day's scores, and under them each match, newest first. */
-      function Day({ date, matches, table, isOpen, onOpenChange, canEdit, onWinner, onDelete }) {
+      function Day({ date, matches, table, isOpen, setOpen, app }) {
         const totals = standings(matches, table);
         const stars = awards(totals);
-        const trigger = html`
-          <${HStack} gap=${1} vAlign="center" hAlign="between" wrap="wrap" width="100%">
-            <${HStack} gap=${1} vAlign="center">
-              <${Text} weight="bold" textWrap="nowrap">${dayName(date)}<//>
-              <${Text} color="secondary" textWrap="nowrap">${count(matches.length, 'match')}<//>
-            <//>
-            <${HStack} gap=${1} vAlign="center" hAlign="end" wrap="wrap">
-              ${totals.map((r) => html`<${Points} key=${r.player} score=${r.score} scores=${totals.map((t) => t.score)} name=${r.player} icon=${mark(r.player, stars)} />`)}
-            <//>
-          <//>
+        const summary = html`
+          <div slot="summary" class="wa-split wa-gap-xs grow">
+            <div class="wa-cluster wa-gap-xs wa-flex-nowrap"><b class="nowrap">${dayName(date)}</b><span class="quiet nowrap">${count(matches.length, 'match')}</span></div>
+            <div class="wa-cluster wa-gap-xs keep">${totals.map((r) => points({ score: r.score, scores: totals.map((t) => t.score), name: r.player, icon: mark(r.player, stars) }))}</div>
+          </div>
         `;
-        // Every name shares one tag with its points. A result that does not fit on one line breaks
-        // before `beat`.
-        const side = (names, points, weight) =>
-          names.flatMap((name, at) => [
-            at > 0 && html`<${Text} key=${`and ${name}`} color="secondary">+<//>`,
-            html`<${Points} key=${name} score=${points[name]} name=${name} weight=${weight} />`,
-          ]);
+        // Every name shares one tag with its points. A result that does not fit on one line breaks before `beat`.
+        const side = (names, scored, bold) => names.flatMap((name, at) => [at > 0 && html`<span class="quiet">+</span>`, points({ score: scored[name], name, bold })]);
         const result = (m, i) => {
-          const points = matchPoints(m, table);
+          const scored = matchPoints(m, table);
           const winners = m.sides[m.win];
           const losers = m.sides.filter((_, at) => at !== m.win);
           return html`
-            <${HStack} key=${m.row} gap=${1} vAlign="center" hAlign="between">
-              <${HStack} gap=${1} vAlign="start">
-                <${HStack} gap=${1} paddingBlockStart=${0.5}>
-                  <${Text} color="secondary" hasTabularNumbers>${matches.length - i}<//>
-                  <${Text} color="secondary" hasTabularNumbers>${m.time}<//>
-                <//>
-                <${HStack} gap=${1} vAlign="center" wrap="wrap">
-                  <${HStack} gap=${1} vAlign="center">${side(winners, points, 'bold')}<//>
-                  <${HStack} gap=${1} vAlign="center">
-                    <${Text}>beat<//>
-                    ${side(losers.flat(), points)}
-                  <//>
-                <//>
-              <//>
-              ${canEdit &&
-              html`
-                <${HStack} gap=${0.5}>
-                  ${button('Change the winner', 'right-left', { onClick: () => onWinner(m, (m.win + 1) % m.sides.length) })}
-                  ${button('Delete this result', 'trash', { variant: 'destructive', onClick: () => onDelete(m, `${winners.join(' + ')} beat ${losers.flat().join(' + ')}`) })}
-                <//>
+            <div class="wa-split wa-gap-xs wa-flex-nowrap">
+              <div class="wa-cluster wa-gap-xs wa-flex-nowrap wa-align-items-start">
+                <span class="quiet nowrap" style="padding-top: 4px">${`${matches.length - i} ${m.time}`}</span>
+                <div class="wa-cluster wa-gap-xs">
+                  <div class="wa-cluster wa-gap-xs wa-flex-nowrap">${side(winners, scored, true)}</div>
+                  <div class="wa-cluster wa-gap-xs wa-flex-nowrap"><span>beat</span>${side(losers.flat(), scored)}</div>
+                </div>
+              </div>
+              ${() => app.canEdit() && html`
+                <div class="wa-cluster wa-gap-2xs wa-flex-nowrap">
+                  ${button('Change the winner', 'right-left', { onClick: () => app.setWinner(m, (m.win + 1) % m.sides.length) })}
+                  ${button('Delete this result', 'trash', { variant: 'danger', onClick: () => app.remove(m, `${winners.join(' + ')} beat ${losers.flat().join(' + ')}`) })}
+                </div>
               `}
-            <//>
+            </div>
           `;
         };
         return html`
-          <${Card} padding=${2}>
-            <${Collapsible} trigger=${trigger} isOpen=${isOpen} onOpenChange=${onOpenChange} chevronPosition="start">
-              <${VStack} gap=${1} paddingBlockStart=${2}>${matches.toReversed().map(result)}<//>
-            <//>
-          <//>
+          <wa-details appearance="outlined" icon-placement="start" open=${isOpen} on:wa-show=${own(() => setOpen(true))} on:wa-hide=${own(() => setOpen(false))}>
+            ${summary}
+            <div class="wa-stack wa-gap-xs">${matches.toReversed().map(result)}</div>
+          </wa-details>
         `;
       }
 
-      function Stats({ matches, table, today, canEdit, onInfo, onWinner, onDelete }) {
-        const [scope, setScope] = useState('all');
+      function Stats({ app }) {
+        const { matches, table, today } = app;
+        const [scope, setScope] = createSignal('all');
         // The one open day card. While one is open the table shows that day alone.
-        const [opened, setOpened] = useState(null);
-        const [back, setBack] = useState(0);
+        const [opened, setOpened] = createSignal(null);
+        const [back, setBack] = createSignal(0);
         // Score, high to low, is the sort the table opens with. That direction has no arrow.
-        const [sort, setSort] = useState({ key: 'score', down: true });
-        // On a narrow screen every record has its percent on a second line, so the boxes in a column are one size.
-        const narrow = useNarrow();
-        const Record = narrow ? VStack : HStack;
-        const [unit, key, label] = { year: ['years', 'yyyy', 'yyyy'], month: ['months', 'yyyy-MM', 'LLL yyyy'] }[scope] ?? [];
-        const period = unit ? DateTime.fromISO(today).minus({ [unit]: back }) : null;
-        const prefix = period?.toFormat(key) ?? '';
-        const shown = matches.filter((m) => m.date.startsWith(prefix));
-        const byDate = groupBy(shown, 'date');
-        const dates = Object.keys(byDate).sort().reverse();
-        const day = byDate[opened] ? opened : null;
-        const rows = standings(byDate[day] ?? shown, table);
-        const stars = awards(rows);
-        const scores = rows.map((r) => r.score);
+        const [sort, setSort] = createSignal({ key: 'score', down: true });
+        const view = createMemo(() => {
+          const [unit, key, label] = { year: ['years', 'yyyy', 'yyyy'], month: ['months', 'yyyy-MM', 'LLL yyyy'] }[scope()] ?? [];
+          const period = unit ? DateTime.fromISO(today()).minus({ [unit]: back() }) : null;
+          const prefix = period?.toFormat(key) ?? '';
+          const shown = matches().filter((m) => m.date.startsWith(prefix));
+          const byDate = groupBy(shown, 'date');
+          const day = byDate[opened()] ? opened() : null;
+          return { period, label, prefix, shown, byDate, day, dates: Object.keys(byDate).sort().reverse(), rows: standings(byDate[day] ?? shown, table()) };
+        });
         // A column sorts by win rate. A player with no games in it stays last in both directions.
         const rate = (r, game) => (r[game].played ? r[game].wins / r[game].played : null);
-        const value = (r) => (sort.key === 'score' ? r.score : rate(r, sort.key));
-        const sorted = orderBy(rows, [(r) => value(r) == null, value], ['asc', sort.down ? 'desc' : 'asc']);
+        const value = (r) => (sort().key === 'score' ? r.score : rate(r, sort().key));
+        const sorted = () => orderBy(view().rows, [(r) => value(r) == null, value], ['asc', sort().down ? 'desc' : 'asc']);
         const head = (key, label) =>
           tip(`Sort by ${label}`, html`
-            <${Link} label=${`Sort by ${label}`} color="secondary" type="supporting" onClick=${() => setSort({ key, down: sort.key !== key || !sort.down })}>
-              <${HStack} gap=${0.5} vAlign="center" hAlign="center" wrap="wrap">
-                <${Text} type="supporting" color="secondary" textWrap="nowrap">${label}<//>
-                ${sort.key === key && !sort.down && fa('arrow-up')}
-              <//>
-            <//>
+            <button type="button" onClick=${() => setSort({ key, down: sort().key !== key || !sort().down })}>
+              ${label} ${() => sort().key === key && !sort().down && fa('arrow-up')}
+            </button>
           `);
-        const player = (r) => html`<${HStack} gap=${0.5} vAlign="center"><${Text} weight="bold" textWrap="nowrap">${r.player}<//>${mark(r.player, stars)}<//>`;
-        // Every tinted box in a row is one height, the score's included: on a phone that is a record's two lines.
-        const tall = narrow ? 44 : undefined;
-        const score = (r) => html`<${HStack} hAlign="center" vAlign="center" minHeight=${tall} style=${shade(ranked(r.score, scores), true)}><${Text} hasTabularNumbers>${signed(r.score)}<//><//>`;
         // An even player wins a third of triples and half of anything else. The total counts as a half too.
         const even = (game) => (game === 'Triples' ? 1 / 3 : 1 / 2);
-        const record = (game) => (r) =>
+        const record = (r, game) =>
           r[game].played
-            ? html`
-                <${Record} gap=${0.5} hAlign="center" vAlign="center" minHeight=${tall} style=${shade(against(rate(r, game), even(game)), true)}>
-                  <${Text} textWrap="nowrap" hasTabularNumbers>${r[game].wins}/${r[game].played}<//>
-                  <${Text} type="supporting" color="secondary" textWrap="nowrap" hasTabularNumbers>(${Math.round(100 * rate(r, game))}%)<//>
-                <//>
-              `
-            : html`<${HStack} hAlign="center" vAlign="center" minHeight=${tall}><${Text} color="disabled">–<//><//>`;
-        // Each column's share of the width is also its floor. Together the floors fit a 360px phone, inside the card's border.
-        const BOX = 55; // The five number columns are one width, so their boxes are one size.
+            ? html`<div class="cell" style=${tint(against(rate(r, game), even(game)))}><span>${r[game].wins}/${r[game].played}</span><small>(${Math.round(100 * rate(r, game))}%)</small></div>`
+            : html`<span class="quiet">–</span>`;
         // A line before Singles and before Total sets the name, the three games, and the totals apart.
-        // Astryx draws a line between every column or none, so these two are a border on those cells.
-        const rule = (props, column) => (['Singles', 'Total'].includes(column.key) ? { ...props, htmlProps: { ...props.htmlProps, style: { ...props.htmlProps.style, borderInlineStart: '1px solid var(--color-border-emphasized)' } } } : props);
-        const ruled = { transformHeaderCell: rule, transformBodyCell: rule };
-        const wide = (minWidth) => ({ width: proportional(minWidth, { minWidth }), align: 'center' });
-        const columns = [
-          { key: 'player', header: html`<${Text} type="supporting" color="secondary">Player<//>`, ...wide(67), align: 'start', renderCell: player },
-          ...['Singles', 'Doubles', 'Triples', 'Total'].map((game) => ({ key: game, header: head(game, game), ...wide(BOX), renderCell: record(game) })),
-          { key: 'score', header: head('score', 'Score'), ...wide(BOX), renderCell: score },
-        ];
+        const ruled = (game) => (['Singles', 'Total'].includes(game) ? 'ruled' : '');
+        const GAMES = ['Singles', 'Doubles', 'Triples', 'Total'];
+        const row = (r, stars, scores) => html`
+          <tr>
+            <td>${r.player} ${mark(r.player, stars)}</td>
+            ${GAMES.map((game) => html`<td class=${ruled(game)}>${record(r, game)}</td>`)}
+            <td><div class="cell" style=${tint(ranked(r.score, scores))}>${signed(r.score)}</div></td>
+          </tr>
+        `;
+        const pickScope = (next) => next !== 'day' && (setScope(next), setBack(0), setOpened(null));
         return html`
-          <${VStack} gap=${2}>
-            <${HStack} gap=${2} vAlign="center" hAlign="between" wrap="wrap">
-              <${SegmentedControl} label="Period" value=${day ? 'day' : scope} onChange=${(next) => next !== 'day' && (setScope(next), setBack(0), setOpened(null))}>
-                <${SegmentedControlItem} value="all" label="All" />
-                <${SegmentedControlItem} value="year" label="Year" />
-                <${SegmentedControlItem} value="month" label="Month" />
-                ${day && html`<${SegmentedControlItem} value="day" label=${dayName(day)} />`}
-              <//>
-              ${period && !day && html`
-                <${HStack} gap=${1} vAlign="center">
-                  ${nav('Previous', 'chevron-left', !(matches[0]?.date.slice(0, prefix.length) < prefix), () => setBack(back + 1))}
-                  <${Text} weight="bold">${period.toFormat(label)}<//>
-                  ${nav('Next', 'chevron-right', !back, () => setBack(back - 1))}
-                <//>
+          <div class="wa-stack wa-gap-m">
+            <div class="wa-split wa-gap-m">
+              <wa-radio-group orientation="horizontal" size="s" value=${() => (view().day ? 'day' : scope())} on:change=${(e) => pickScope(e.target.value)}>
+                <wa-radio appearance="button" value="all">All</wa-radio>
+                <wa-radio appearance="button" value="year">Year</wa-radio>
+                <wa-radio appearance="button" value="month">Month</wa-radio>
+                ${() => view().day && html`<wa-radio appearance="button" value="day">${dayName(view().day)}</wa-radio>`}
+              </wa-radio-group>
+              ${() => view().period && !view().day && html`
+                <div class="wa-cluster wa-gap-xs">
+                  ${nav('Previous', 'chevron-left', !(matches()[0]?.date.slice(0, view().prefix.length) < view().prefix), () => setBack(back() + 1))}
+                  <b>${view().period.toFormat(view().label)}</b>
+                  ${nav('Next', 'chevron-right', !back(), () => setBack(back() - 1))}
+                </div>
               `}
+            </div>
+            <wa-card class="flush">
+              <table class="stats">
+                <thead>
+                  <tr><th>Player</th>${GAMES.map((game) => html`<th class=${ruled(game)}>${head(game, game)}</th>`)}<th>${head('score', 'Score')}</th></tr>
+                </thead>
+                <tbody>
+                  ${() => {
+                    const stars = awards(view().rows);
+                    const scores = view().rows.map((r) => r.score);
+                    return sorted().length ? sorted().map((r) => row(r, stars, scores)) : html`<tr><td colspan="6" class="quiet">No games in this period.</td></tr>`;
+                  }}
+                </tbody>
+              </table>
+            </wa-card>
+            <div class="wa-split">
+              <span class="quiet">${() => `${count(view().dates.length, 'day')}, ${count(view().shown.length, 'match')}`}</span>
+              ${button('How scoring works', 'circle-info', { variant: 'neutral', size: 'xs', onClick: () => app.setNote(true) })}
+            </div>
+            <${For} each=${() => view().dates}>
+              ${(date) => {
+                const matches = createMemo(() => view().byDate[date] ?? [], undefined, { equals: (a, b) => JSON.stringify(a) === JSON.stringify(b) });
+                return () => Day({ date, matches: matches(), table: table(), isOpen: () => date === view().day, setOpen: (open) => setOpened(open ? date : opened() === date ? null : opened()), app });
+              }}
             <//>
-            <${Card} padding=${0}>
-              <${Table} data=${sorted} columns=${columns} idKey="player" density="compact" plugins=${{ ruled }} emptyState=${html`<${Text} color="secondary">No games in this period.<//>`} />
-            <//>
-            <${HStack} vAlign="center" hAlign="between">
-              <${Text} color="secondary">${count(dates.length, 'day')}, ${count(shown.length, 'match')}<//>
-              ${button('How scoring works', 'circle-info', { variant: 'secondary', size: 'sm', onClick: onInfo })}
-            <//>
-            ${dates.map(
-              (date) => html`
-                <${Day} key=${date} date=${date} matches=${byDate[date]} table=${table} canEdit=${canEdit} onWinner=${onWinner} onDelete=${onDelete}
-                  isOpen=${date === day} onOpenChange=${(isOpen) => setOpened(isOpen ? date : null)} />
-              `,
-            )}
-          <//>
+          </div>
         `;
       }
 
       /** The points on the Scoring tab, as a table: each game, what a win pays, and what a loss costs. */
-      function ScoreNote({ table, isOpen, onOpenChange }) {
+      function ScoreNote({ app }) {
         const shapes = { Singles: [['A'], ['B']], Triples: [['A'], ['B'], ['C']], Doubles: [['A', 'B'], ['C', 'D']] };
         // The game that pays its winner most is first.
-        const rows = orderBy(Object.keys(shapes).filter((game) => game in table), (game) => table[game], 'desc').map((game) => {
+        const rows = () => orderBy(Object.keys(shapes).filter((game) => game in app.table()), (game) => app.table()[game], 'desc').map((game) => {
           const sides = shapes[game];
-          const points = matchPoints({ sides, win: 0, game }, table);
-          return { game, win: points.A, loss: points[sides.slice(1).flat()[0]] };
+          const scored = matchPoints({ sides, win: 0, game }, app.table());
+          return html`<tr><td>${game}</td><td>${points({ score: scored.A })}</td><td>${points({ score: scored[sides.slice(1).flat()[0]] })}</td></tr>`;
         });
-        // The same green and red tag as a score anywhere else on the page.
-        const cell = (score) => html`<${HStack} hAlign="center"><${Points} score=${score} /><//>`;
         // A number column's header is two lines, so both fit on a phone and neither is cut.
-        const head = (label) => html`
-          <${VStack} gap=${0} hAlign="center">
-            <${Text} type="supporting" color="secondary">${label}<//>
-            <${Text} type="supporting" color="secondary" textWrap="nowrap">(per player)<//>
-          <//>
-        `;
-        const columns = [
-          { key: 'game', header: html`<${Text} type="supporting" color="secondary">Game<//>`, align: 'start', renderCell: (row) => html`<${Text}>${row.game}<//>` },
-          { key: 'win', header: head('Win'), align: 'center', renderCell: (row) => cell(row.win) },
-          { key: 'loss', header: head('Loss'), align: 'center', renderCell: (row) => cell(row.loss) },
-        ];
         return html`
-          <${Dialog} isOpen=${isOpen} onOpenChange=${onOpenChange} purpose="info">
-            <${DialogHeader} title="Scoring Table" onOpenChange=${onOpenChange} />
-            <${VStack} padding=${4}>
-              <${Table} data=${rows} columns=${columns} idKey="game" density="compact" />
-            <//>
-          <//>
+          <wa-dialog label="Scoring Table" light-dismiss open=${app.note} on:wa-hide=${own(() => app.setNote(false))}>
+            <table class="stats note">
+              <thead><tr><th>Game</th><th>Win<br /><span class="nowrap">(per player)</span></th><th>Loss<br /><span class="nowrap">(per player)</span></th></tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </wa-dialog>
         `;
       }
 
-      function App() {
-        const toast = useToast();
-        const [locked, setLocked] = useState(localStorage.getItem('locked') === '1');
-        const [note, setNote] = useState(false);
-        const [meal, setMeal] = useState(false);
-        const [ask, setAsk] = useState(null);
-        const { data, error, mutate } = useSWR('sheet', load, {
-          // The page opens at once with the sheet as this phone last saw it, and the fresh one replaces it when it arrives.
-          fallbackData: REMEMBERED,
-          refreshInterval: 10000,
-          isPaused: () => sync.busy > 0,
-          onSuccess: (fresh) => {
-            localStorage.setItem(MEMORY, JSON.stringify(fresh));
-            sync.rev = fresh.rev;
-          },
-        });
-        if (!data) {
-          return error
-            ? html`<${Banner} status="error" title="Could not load the sheet" description="Check the connection and reload." />`
-            : html`<${Center} minHeight=${240}><${Spinner} size="lg" label="Loading the sheet" /><//>`;
-        }
-
-        const now = DateTime.now().setZone(ZONE);
-        const today = now.toISODate();
-        // The sheet loaded, but it is not what the page expects: say what is wrong, and stop when nothing can be shown.
-        const wrong = faults(data);
-        const fault = wrong.list.length > 0 && html`<${Banner} status="error" icon=${fa('triangle-exclamation')} title="The sheet is not as expected" description=${wrong.list.join(' ')} />`;
-        if (wrong.stop) return fault;
-        const canEdit = !locked;
-        const matches = parseMatches(data.Matches);
-        const table = pointTable(data.Scoring);
-        const places = data.Restaurants.map(([name, cuisine, preferences = '', where = '']) => ({ name, cuisine, preferences, where }));
-        const roster = data.Players.map(([name]) => name).filter(Boolean);
+      /** Everything below the loading spinner. It is made once the sheet is loaded and as the page expects. */
+      function Page(fault) {
+        const [locked, setLocked] = createSignal(localStorage.getItem('locked') === '1');
+        const [note, setNote] = createSignal(false);
+        const [meal, setMeal] = createSignal(false);
+        const [ask, setAsk] = createSignal({});
+        const [asking, setAsking] = createSignal(false);
+        const data = sheet;
+        const same = { equals: (a, b) => JSON.stringify(a) === JSON.stringify(b) };
+        const today = () => DateTime.now().setZone(ZONE).toISODate();
+        const canEdit = () => !locked();
+        const matches = createMemo(() => parseMatches(data().Matches));
+        const table = createMemo(() => pointTable(data().Scoring), undefined, same);
+        const places = createMemo(() => data().Restaurants.map(([name, cuisine, preferences = '', where = '']) => ({ name, cuisine, preferences, where })));
+        const roster = createMemo(() => data().Players.map(([name]) => name).filter(Boolean), undefined, same);
         // A status stays until someone changes it, so a new day starts with the last lineup.
-        const having = (status) => data.Players.filter((row) => (row[1] ?? '') === status).map(([name]) => name);
-        const sides = [1, 2, 3].map((n) => having(`Side ${n}`)).filter((side) => side.length);
-        const bench = having('Bench');
+        const having = (status) => data().Players.filter((row) => (row[1] ?? '') === status).map(([name]) => name);
+        const sides = createMemo(() => [1, 2, 3].map((n) => having(`Side ${n}`)).filter((side) => side.length));
+        const bench = createMemo(() => having('Bench'));
         // Resting players are here but take no turn until they choose to play again.
-        const resting = having('Rest');
-        const here = [...sides.flat(), ...bench];
-        const byDate = groupBy(matches, 'date');
-        const dayMatches = byDate[today] ?? [];
+        const resting = createMemo(() => having('Rest'));
+        const here = () => [...sides().flat(), ...bench()];
+        const byDate = createMemo(() => groupBy(matches(), 'date'));
+        const dayMatches = () => byDate()[today()] ?? [];
+        const stars = () => awards(standings(dayMatches(), table()));
         // Who was there on each game day. Today it is whoever is present or resting now, so marking someone
         // absent can change the place. An earlier day, or today with nobody marked, is whoever played.
-        const around = [...here, ...resting];
-        const earlier = Object.keys(byDate).filter((d) => d < today).sort();
-        const attendance = [...earlier.map((d) => playersIn(byDate[d])), around.length ? around : playersIn(dayMatches)];
+        const attendance = () => {
+          const around = [...here(), ...resting()];
+          const earlier = Object.keys(byDate()).filter((d) => d < today()).sort();
+          return [...earlier.map((d) => playersIn(byDate()[d])), around.length ? around : playersIn(dayMatches())];
+        };
 
         const save = async (set) => {
           // Every control shows without a script, and a change then says why it cannot be saved.
-          if (!API) return toast({ body: NO_SCRIPT, type: 'error', isAutoHide: true });
+          if (!API) return toast(NO_SCRIPT);
           sync.busy += 1;
-          mutate({ ...data, ...set }, { revalidate: false });
+          setSheet({ ...data(), ...set });
           try {
             await send(set);
           } catch (err) {
             sync.dropped += 1;
-            const body = err.message === STALE ? STALE : 'Could not save. Check the connection.';
-            toast({ body, type: 'error', isAutoHide: true });
+            toast(err.message === STALE ? STALE : 'Could not save. Check the connection.');
           } finally {
             sync.busy -= 1;
-            if (!sync.busy) mutate();
+            if (!sync.busy) refresh().catch(() => {});
           }
         };
         // The Players rows for a lineup. Everyone else is resting, if in `rest`, or not here. `more` is saved with them.
-        const setLineup = ({ sides, bench }, rest = resting, more) => {
+        const setLineup = ({ sides, bench }, rest = resting(), more) => {
           const side = (name) => sides.findIndex((s) => s.includes(name));
           const status = (name) => (side(name) >= 0 ? `Side ${side(name) + 1}` : bench.includes(name) ? 'Bench' : rest.includes(name) ? 'Rest' : '');
-          save({ ...more, Players: roster.map((name) => [name, status(name)]) });
+          save({ ...more, Players: roster().map((name) => [name, status(name)]) });
         };
         // A change while a game is on keeps the court as it stands wherever it can. See `plan`.
-        const arrange = (playing, options, rest) => setLineup(plan(playing, dayMatches, { sides, day: today, ...options }), rest);
+        const arrange = (playing, options, rest) => setLineup(plan(playing, dayMatches(), { sides: sides(), day: today(), ...options }), rest);
         const setState = (name, state) => {
-          const rest = without(resting, name).concat(state === 'Resting' ? name : []);
-          const playing = uniq([...without(here, name), ...(state === 'Absent' || state === 'Resting' ? [] : [name])]);
-          if (state === 'Watching') {
-            arrange(playing, { out: [name] }, rest);
-            return;
-          }
+          const rest = without(resting(), name).concat(state === 'Resting' ? name : []);
+          const playing = uniq([...without(here(), name), ...(state === 'Absent' || state === 'Resting' ? [] : [name])]);
+          if (state === 'Watching') return arrange(playing, { out: [name] }, rest);
           // Playing is chosen again from today's order, with no court carried over. Someone who was on it, sat out, and plays again is on it, because today picks them the same way.
           arrange(playing, state === 'Playing' ? { first: [name], sides: [] } : {}, rest);
         };
-        const sitOut = (name, swapWith) => arrange(here, { out: [name], first: [swapWith] });
-        const reshuffle = () => setLineup(shuffled(here, dayMatches, sides, today));
+        const sitOut = (name, swapWith) => arrange(here(), { out: [name], first: [swapWith] });
+        const reshuffle = () => setLineup(shuffled(here(), dayMatches(), sides(), today()));
         const win = (i) => {
-          const row = [today, now.toFormat('HH:mm'), ...[0, 1, 2].map((n) => (sides[n] ?? []).join('+')), `Side ${i + 1}`];
-          const Matches = data.Matches.toSpliced(findLastIndex(data.Matches, (r) => r[0] <= today) + 1, 0, row);
-          setLineup(plan(here, parseMatches(Matches).filter((m) => m.date === today), { day: today }), resting, { Matches });
+          const now = DateTime.now().setZone(ZONE);
+          const row = [today(), now.toFormat('HH:mm'), ...[0, 1, 2].map((n) => (sides()[n] ?? []).join('+')), `Side ${i + 1}`];
+          const Matches = data().Matches.toSpliced(findLastIndex(data().Matches, (r) => r[0] <= today()) + 1, 0, row);
+          setLineup(plan(here(), parseMatches(Matches).filter((m) => m.date === today()), { day: today() }), resting(), { Matches });
         };
-        const setWinner = (m, i) => save({ Matches: data.Matches.map((row, at) => (at === m.row ? row.toSpliced(5, 1, `Side ${i + 1}`) : row)) });
-        const remove = (m, description) =>
-          setAsk({ title: 'Delete This Result?', description, actionLabel: 'Delete', actionVariant: 'destructive', onAction: () => save({ Matches: data.Matches.filter((_, at) => at !== m.row) }) });
+        const setWinner = (m, i) => save({ Matches: data().Matches.map((row, at) => (at === m.row ? row.toSpliced(5, 1, `Side ${i + 1}`) : row)) });
+        const question = (asked) => (setAsk(asked), setAsking(true));
+        const remove = (m, description) => question({ title: 'Delete This Result?', description, actionLabel: 'Delete', danger: true, onAction: () => save({ Matches: data().Matches.filter((_, at) => at !== m.row) }) });
         const lock = (next) => (localStorage.setItem('locked', next ? '1' : '0'), setLocked(next));
-        const toggleLock = () => (locked ? setAsk({ title: 'Exit Read-Only Mode?', actionLabel: 'Yes', onAction: () => lock(false) }) : lock(true));
+        const toggleLock = () => (locked() ? question({ title: 'Exit Read-Only Mode?', actionLabel: 'Yes', onAction: () => lock(false) }) : lock(true));
         const reload = () =>
-          mutate()
-            .then(() => toast({ body: 'Reloaded the sheet.', type: 'success', isAutoHide: true }))
-            .catch(() => toast({ body: 'Could not reload the sheet. Check the connection.', type: 'error', isAutoHide: true }));
+          refresh()
+            .then(() => toast('Reloaded the sheet.', 'success'))
+            .catch(() => toast('Could not reload the sheet. Check the connection.'));
+        const app = { roster, sides, bench, resting, stars, canEdit, matches, table, places, attendance, today, meal, setMeal, note, setNote, setState, sitOut, win, setWinner, remove };
+
         // The sheet button is gray like the other links, and opens a menu: load the sheet again now, or open it.
-        const sheetButton = (props) => html`<${IconButton} label="Google Sheet" icon=${fa('table')} variant="secondary" ...${props} />`;
-        const sheetItems = [
-          { label: 'Reload', icon: fa('arrows-rotate'), onClick: reload },
-          { label: 'Open', icon: fa('arrow-up-right-from-square'), href: SHEET, target: '_blank', rel: 'noopener' },
-        ];
-
+        const sheetButton = html`<wa-button class="icon" variant="neutral" appearance="filled" size="s" aria-label="Google Sheet">${fa('table')}</wa-button>`;
+        const sheetMenu = menu(sheetButton, [
+          { label: 'Reload', icon: fa('arrows-rotate'), run: reload },
+          { label: 'Open', icon: fa('arrow-up-right-from-square'), href: SHEET },
+        ]);
         return html`
-          <${Center} axis="horizontal" paddingInline=${2} paddingBlock=${3}>
-            <${VStack} gap=${3} width="100%" maxWidth=${640}>
-              <${HStack} gap=${1} vAlign="center" hAlign="between">
-                <${Heading} level=${1}>Racquetball Tracker<//>
-                <${HStack} gap=${1}>
-                  ${tip('Google Sheet: reload or open', html`<${DropdownMenu} renderTrigger=${sheetButton} items=${sheetItems} menuWidth=${170} alignment="end" />`)}
-                  ${link('WhatsApp group', ['whatsapp', 'brands'], CHAT)}
-                  ${link('This version on GitHub', ['github', 'brands'], /^[0-9a-f]{40}$/.test(COMMIT) ? `${REPO}/commit/${COMMIT}` : REPO)}
-                <//>
-              <//>
+          <div class="wa-stack wa-gap-l">
+            <div class="wa-split wa-gap-xs wa-flex-nowrap">
+              <h1>Racquetball Tracker</h1>
+              <div class="wa-cluster wa-gap-xs wa-flex-nowrap">
+                ${tip('Google Sheet: reload or open', sheetMenu)}
+                ${link('WhatsApp group', ['whatsapp', 'brands'], CHAT)}
+                ${link('This version on GitHub', ['github', 'brands'], /^[0-9a-f]{40}$/.test(COMMIT) ? `${REPO}/commit/${COMMIT}` : REPO)}
+              </div>
+            </div>
+            <div class="wa-split wa-gap-xs">
+              ${button('Dinner tonight', 'utensils', { variant: 'neutral', onClick: () => setMeal(true) })}
+              <div class="wa-cluster wa-gap-xs">
+                ${() => canEdit() && button('Reshuffle teams', 'shuffle', { disabled: () => here().length < 4, onClick: reshuffle })}
+                ${() => button(canEdit() ? 'Switch to read only' : 'Allow changes', 'eye', { onClick: toggleLock })}
+              </div>
+            </div>
+            ${fault}
+            ${!API && html`<wa-callout variant="warning">${fa('triangle-exclamation')}<b>Changes cannot be saved</b><br />${NO_SCRIPT}</wa-callout>`}
+            ${Lineup({ app })}
+            ${Stats({ app })}
+            ${ScoreNote({ app })}
+            ${Dinner({ app })}
+            <wa-dialog label=${() => ask().title ?? ''} open=${asking} on:wa-hide=${own(() => setAsking(false))}>
+              ${() => ask().description}
+              <wa-button slot="footer" variant="neutral" appearance="filled" onClick=${() => setAsking(false)}>Cancel</wa-button>
+              <wa-button slot="footer" variant=${() => (ask().danger ? 'danger' : 'brand')} onClick=${() => (ask().onAction(), setAsking(false))}>${() => ask().actionLabel}</wa-button>
+            </wa-dialog>
+          </div>
+        `;
+      }
 
-              <${HStack} gap=${1} vAlign="center" hAlign="between">
-                ${button('Dinner tonight', 'utensils', { variant: 'secondary', onClick: () => setMeal(true) })}
-                <${HStack} gap=${1}>
-                  ${canEdit && button('Reshuffle teams', 'shuffle', { isDisabled: here.length < 4, onClick: reshuffle })}
-                  ${button(canEdit ? 'Switch to read only' : 'Allow changes', 'eye', { onClick: toggleLock })}
-                <//>
-              <//>
-
-              ${fault}
-              ${!API && html`<${Banner} status="warning" icon=${fa('triangle-exclamation')} title="Changes cannot be saved" description=${NO_SCRIPT} />`}
-
-              <${Lineup} roster=${roster} sides=${sides} bench=${bench} resting=${resting} stars=${awards(standings(dayMatches, table))} canEdit=${canEdit} onWin=${win} onState=${setState} onSit=${sitOut} />
-              <${Stats} matches=${matches} table=${table} today=${today} canEdit=${canEdit} onInfo=${() => setNote(true)} onWinner=${setWinner} onDelete=${remove} />
-              <${ScoreNote} table=${table} isOpen=${note} onOpenChange=${setNote} />
-              <${Dinner} places=${places} days=${attendance} isOpen=${meal} onOpenChange=${setMeal} />
-              <${AlertDialog} isOpen=${!!ask} onOpenChange=${(isOpen) => isOpen || setAsk(null)} title=${ask?.title ?? ''} description=${ask?.description}
-                actionLabel=${ask?.actionLabel ?? 'OK'} actionVariant=${ask?.actionVariant} onAction=${() => (ask.onAction(), setAsk(null))} />
-            <//>
+      function App() {
+        // The sheet loaded, but it is not what the page expects: say what is wrong, and stop when nothing can be shown.
+        const wrong = createMemo(() => sheet() && faults(sheet()));
+        const stop = createMemo(() => wrong()?.stop);
+        const fault = () => wrong()?.list.length > 0 && html`
+          <wa-callout variant="danger">${fa('triangle-exclamation')}<b>The sheet is not as expected</b><br />${wrong().list.join(' ')}</wa-callout>
+        `;
+        const failure = html`<wa-callout variant="danger"><b>Could not load the sheet</b><br />Check the connection and reload.</wa-callout>`;
+        const loading = html`<div class="wa-cluster wa-justify-content-center" style="min-height: 240px"><wa-spinner style="font-size: 2rem"></wa-spinner></div>`;
+        return html`
+          <${Show} when=${sheet} fallback=${() => (failed() ? failure : loading)}>
+            ${() => (stop() ? fault() : untrack(() => Page(fault)))}
           <//>
         `;
       }
 
       // Earlier versions installed a service worker. This page has none.
       navigator.serviceWorker?.getRegistrations().then((found) => found.forEach((worker) => worker.unregister()));
-      // The neutral theme's buttons are black and white. This gives its accent the theme's own blue,
-      // the one behind a present player's box, so everything that can be tapped is the same blue.
-      const BLUE = { '--color-accent': 'var(--color-background-blue)', '--color-on-accent': 'var(--color-text-blue)' };
-      createRoot(document.getElementById('root')).render(html`<${Theme} theme=${neutralTheme}><div style=${BLUE}><${App} /></div><//>`);
+      render(App, document.getElementById('root'));
+      refresh().catch(() => {});
     </script>
   </body>
 </html>
