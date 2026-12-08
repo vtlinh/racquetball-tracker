@@ -28,6 +28,8 @@ To check a deploy: the `Publish` run is green, then the GitHub button on racquet
 
 Keep it DNS only, so GitHub can issue and renew the HTTPS certificate for the domain. Turn on Settings > Pages > Enforce HTTPS once the certificate is issued.
 
+Saved settings live in each browser's `localStorage`, which is per address. A phone that used vtlinh.github.io starts fresh on racquetball.linh.vu: the cached sheet reloads, and read-only (the eye) must be turned back on where it was on.
+
 ## Keys limited to the site's host
 
 Two browser-side keys in `index.html` only work from hosts they allow:
@@ -37,4 +39,4 @@ Two browser-side keys in `index.html` only work from hosts they allow:
 
 ## History
 
-From 2026-12-06 to 2026-12-08 the site ran on a Cloudflare Worker. It moved back to GitHub Pages, and the Worker, its Workers Builds connection, and its custom domain were removed.
+From 2026-12-06 to 2026-12-08 the site ran on a Cloudflare Worker. It moved back to GitHub Pages on 2026-12-08. The cutover order was: merge the workflow change so `gh-pages` carries the `CNAME`, remove the Worker's custom domain, add the DNS-only CNAME, wait for GitHub's certificate and turn on Enforce HTTPS, then delete the Worker and its Workers Builds connection.

@@ -16,7 +16,7 @@ A page for a weekly racquetball group. It picks who plays next, records who won,
 | `apps-script/Code.gs` | The script pasted into the sheet. It is the only way the page changes the sheet. |
 | `tests/rules.test.mjs` | Unit tests for the rules: scoring, the lineup, and dinner. |
 | `.github/workflows/pages.yml` | The `Publish` workflow. Runs the tests and builds the site on every pull request and every push to `main` that changes more than docs, and on `main` also publishes `_site/` to the `gh-pages` branch with a `CNAME` for racquetball.linh.vu. It can also be started by hand. |
-| `docs/hosting.md` | How the site is hosted on Cloudflare. |
+| `docs/hosting.md` | How the site is hosted: GitHub Pages at racquetball.linh.vu, with DNS in Cloudflare. |
 
 ## Commands
 
