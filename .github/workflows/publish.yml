@@ -3,9 +3,9 @@ name: Publish
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'docs/**', '.claude/**']
+    paths-ignore: ['**.md', '.claude/**']
   pull_request:
-    paths-ignore: ['**.md', 'docs/**', '.claude/**']
+    paths-ignore: ['**.md', '.claude/**']
   workflow_dispatch:
 
 permissions:
