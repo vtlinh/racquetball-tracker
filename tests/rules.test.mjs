@@ -267,11 +267,11 @@ test('then the ball played least today, and a tie after that is random', () => {
 // ---- Dinner ----
 
 const PLACES = [
-  { name: 'Viva', cuisine: 'Mexican', preferences: '' },
-  { name: 'Lulu', cuisine: 'Thai', preferences: '' },
-  { name: 'Obaltan', cuisine: 'Korean', preferences: '' },
-  { name: 'Kalbi', cuisine: 'Korean', preferences: '' },
-  { name: 'ReBar', cuisine: 'Bar', preferences: '-Nate, -Doug' },
+  { name: 'Viva', cuisine: 'Mexican', haters: '' },
+  { name: 'Lulu', cuisine: 'Thai', haters: '' },
+  { name: 'Obaltan', cuisine: 'Korean', haters: '' },
+  { name: 'Kalbi', cuisine: 'Korean', haters: '' },
+  { name: 'ReBar', cuisine: 'Bar', haters: 'Nate, Doug' },
 ];
 const WITH_NATE = ['Leo', 'Nate'];
 const after = (...days) => dinner(PLACES, days).name;
@@ -281,7 +281,7 @@ test('each game day takes the next cuisine, and places that share a cuisine take
   assert.deepEqual(picks, ['Viva', 'Lulu', 'Obaltan', 'Viva', 'Lulu', 'Kalbi']);
 });
 
-test('a place with a preference is an option only when everyone it names is out', () => {
+test('a place with haters is an option only when everyone it names is out', () => {
   const three = Array(3).fill(WITH_NATE);
   assert.equal(after(...three, ['Leo', 'Rick']), 'ReBar');
   assert.equal(after(...three, ['Leo', 'Doug']), 'Viva'); // Doug is named too.
