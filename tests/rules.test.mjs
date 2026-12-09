@@ -5,8 +5,8 @@ import { test } from 'node:test';
 
 const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const block = /<script id="rules">([\s\S]*?)<\/script>/.exec(page)[1];
-const names = 'gameOf, parseMatches, pointTable, matchPoints, standings, awards, teamKey, split, plan, shuffled, objectors, dinner';
-const { gameOf, parseMatches, pointTable, matchPoints, standings, awards, teamKey, split, plan, shuffled, objectors, dinner } =
+const names = 'gameOf, parseMatches, pointTable, matchPoints, standings, awards, teamKey, split, plan, shuffled, halves, nextBall, objectors, dinner';
+const { gameOf, parseMatches, pointTable, matchPoints, standings, awards, teamKey, split, plan, shuffled, halves, nextBall, objectors, dinner } =
   new Function(`${block}; return { ${names} };`)();
 
 /** `A+B v C+D` as sides, and as a match that the side at `win` won. */
@@ -47,11 +47,11 @@ test('a Matches row becomes a match, and a row that is not a full result is skip
     ['2026-11-18', '20:00', 'A', 'B', '', ''], // no winner
     ['2026-11-18', '20:00', 'A', 'B', '', 'Side 3'], // the winner is not one of the sides
     ['2026-11-18'], // short row
-    ['2026-11-18', '', 'A', 'B', 'C', 'Side 3'],
+    ['2026-11-18', '', 'A', 'B', 'C', 'Side 3', ' Red + Black '],
   ];
   assert.deepEqual(parseMatches(rows), [
-    { row: 0, date: '2026-11-18', time: '20:43', ...match('Leo+Doug v Rick+Nate', 1) },
-    { row: 7, date: '2026-11-18', time: '', ...match('A v B v C', 2) },
+    { row: 0, date: '2026-11-18', time: '20:43', ...match('Leo+Doug v Rick+Nate', 1), ball: '' },
+    { row: 7, date: '2026-11-18', time: '', ...match('A v B v C', 2), ball: 'Red + Black' },
   ]);
 });
 
@@ -215,6 +215,51 @@ test('a late arrival leaves a full court alone, and takes a free place ahead of 
 test('a player who leaves or rests is replaced in place by whoever is waiting', () => {
   const lineup = plan(['Doug', 'Leo', 'Linh', 'Rick'], [], { sides: sides('Doug+Leo v Linh+Nate') });
   assert.deepEqual(lineup, { sides: sides('Doug+Leo v Linh+Rick'), bench: [] });
+});
+
+// ---- Balls ----
+
+const BALLS = ['Red', 'Purple', 'Green', 'Blue', 'Red + Black'];
+/** A match today played with `ball`. */
+const with_ = (text, ball) => ({ ...match(text), ball });
+/** Every ball `nextBall` can return for these, found by trying it with many random numbers. */
+const picks = (...args) => [...new Set(often((run) => nextBall(...args, () => run / 200)))].sort();
+
+test('a ball named X + Y is half X and half Y', () => {
+  assert.deepEqual(halves('Red + Black'), ['Red', 'Black']);
+  assert.deepEqual(halves(' Purple '), ['Purple']);
+});
+
+test('the next ball is never the ball just played while there is another', () => {
+  assert.deepEqual(picks(['Red', 'Blue'], [], ['A', 'B'], 'Red'), ['Blue']);
+  assert.deepEqual(picks(['Red'], [with_('A v B', 'Red')], ['A', 'B'], 'Red'), ['Red']);
+  assert.equal(nextBall([], [], ['A', 'B'], ''), undefined);
+});
+
+test('the day goes through every ball before it plays one again', () => {
+  const day = [];
+  let ball = 'Red';
+  for (let n = 0; n < BALLS.length; n++) {
+    day.push(with_('A+B v C+D', ball));
+    ball = nextBall(BALLS, day, ['A', 'B', 'C', 'D'], ball);
+  }
+  sameNames(day.map((m) => m.ball), BALLS);
+});
+
+test('among the balls played least today, the next one is new to the most players on court', () => {
+  // Each ball has been played once. Only Green is new to all of B, C and D.
+  const day = [with_('A v B', 'Red'), with_('B v C', 'Purple'), with_('A v D', 'Blue'), with_('C v D', 'Red + Black'), with_('A v E', 'Green')];
+  assert.deepEqual(picks(BALLS, day, ['B', 'C', 'D'], 'Red'), ['Green']);
+});
+
+test('when as many players are new to two balls, the court has played the other less, and a tie is random', () => {
+  // A and B have both played Red twice and Blue once; C has played neither, so it is a tie on the first two counts.
+  const day = [with_('A v B', 'Red'), with_('A v B', 'Red'), with_('A v B', 'Blue'), with_('A v B', 'Blue')];
+  assert.deepEqual(picks(['Red', 'Blue', 'Green'], day, ['A', 'B', 'C'], 'Green'), ['Blue', 'Red']);
+  // A ball nobody has used ties nothing: it wins.
+  assert.deepEqual(picks(['Red', 'Blue', 'Green', 'Pink'], day, ['A', 'B', 'C'], 'Green'), ['Pink']);
+  // A random result logs no ball, so it counts for none.
+  assert.deepEqual(picks(['Red', 'Blue'], [with_('A v B', '')], ['A', 'B'], ''), ['Blue', 'Red']);
 });
 
 // ---- Dinner ----
