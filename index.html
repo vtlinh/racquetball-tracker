@@ -57,17 +57,17 @@
       const gameOf = (sides) => (sides.length === 3 ? 'Triples' : sides[0].length === 2 ? 'Doubles' : 'Singles');
 
       /**
-       * Matches tab rows (Date, Time, Side 1, Side 2, Side 3, Winner) as matches. Players on a side
-       * are joined with `+` and the winner is `Side 1`, `Side 2` or `Side 3`. A row that is not a
-       * full result is skipped. `row` is the match's position in the tab.
+       * Matches tab rows (Date, Time, Side 1, Side 2, Side 3, Winner, Ball) as matches. Players on a side
+       * are joined with `+` and the winner is `Side 1`, `Side 2` or `Side 3`. The ball is empty when it was
+       * not picked. A row that is not a full result is skipped. `row` is the match's position in the tab.
        */
       const parseMatches = (rows) =>
-        rows.flatMap(([date, time, s1, s2, s3, winner], row) => {
+        rows.flatMap(([date, time, s1, s2, s3, winner, ball], row) => {
           const names = (cell) => String(cell ?? '').split('+').map((n) => n.trim()).filter(Boolean);
           const sides = [s1, s2, s3].map(names).filter((side) => side.length);
           const win = Number(/^side\s*(\d)$/i.exec(String(winner ?? '').trim())?.[1]) - 1;
           const ok = /^\d{4}-\d{2}-\d{2}$/.test(date) && sides.length >= 2 && sides[win];
-          return ok ? [{ row, date, time: String(time ?? '').trim(), sides, win, game: gameOf(sides) }] : [];
+          return ok ? [{ row, date, time: String(time ?? '').trim(), sides, win, game: gameOf(sides), ball: String(ball ?? '').trim() }] : [];
         });
 
       /** Scoring tab rows (Game, Winner) as the points each winning player gets: { Triples: 4, ... }. */
@@ -187,6 +187,28 @@
         return { sides: split(court, history, sides.map(teamKey), day), bench: here.filter((p) => !court.includes(p)) };
       };
 
+      // ---- Balls ----
+
+      /** A ball's colors by name: `Red + Black` is half red and half black, `Purple` is all purple. */
+      const halves = (ball) => String(ball).split('+').map((color) => color.trim()).filter(Boolean);
+
+      /**
+       * The next ball in Cycle, out of `balls`, for the players on `court` after today's `history`: the ball the fewest of
+       * them have played with today, then the ball played least today, then any of those at random. It is never
+       * `current`, the ball just played, while there is another.
+       */
+      const nextBall = (balls, history, court, current = '', random = Math.random) => {
+        const choices = balls.length > 1 ? balls.filter((ball) => ball !== current) : balls;
+        // How many on court have played with the ball today, plus a fraction under 1 for how often anyone has.
+        const cost = (ball) => {
+          const games = history.filter((m) => m.ball === ball);
+          return court.filter((p) => games.some((m) => m.sides.flat().includes(p))).length + games.length / (history.length + 1);
+        };
+        const least = Math.min(...choices.map(cost));
+        const best = choices.filter((ball) => cost(ball) === least);
+        return best[Math.floor(random() * best.length)];
+      };
+
       // ---- Dinner ----
 
       /**
@@ -255,8 +277,8 @@
       const CHAT = 'https://chat.whatsapp.com/LLQeN7L62D4LTUNJvBnMga?mode=gi_t';
       const COMMIT = '__GIT_SHA__'; // `npm run site` writes the commit here.
       const ZONE = 'America/New_York';
-      const HEADS = { Players: 'Players', Matches: 'Date', Scoring: 'Game', Restaurants: 'Name' }; // Each tab and its first header.
-      const TABS = Object.keys(HEADS);
+      const HEADS = { Players: 'Players', Matches: 'Date', Scoring: 'Game', Restaurants: 'Name', Balls: 'Balls' }; // Each tab and its first header.
+      const TABS = without(Object.keys(HEADS), 'Balls'); // The tabs the page cannot do without. Without balls the ball runs through every color.
       const GOLD = '#f2b10c'; // The trophy.
       // What a player can be today, and the color of their box.
       const STATES = { Playing: 'blue', Watching: 'purple', Resting: 'orange', Absent: 'gray' };
@@ -282,11 +304,15 @@
       // cannot save a change. `?api=<url>` uses another script, and `?api=` none.
       const API_URL = 'https://script.google.com/macros/s/AKfycbzPTfdX2-UT3HASicjBHaSVh5C3le50xshKmHbgS8YmRBZqZAU8jEILfY2FQLPPne_JIQ/exec';
       const API = new URLSearchParams(location.search).get('api') ?? API_URL;
+      // Google answers for a tab that does not exist with the first tab, so a tab counts only when its first header matches.
+      const tab = async (name) => (([head, ...rows]) => (head?.[0] === HEADS[name] ? rows : undefined))(await csv(name));
       const load = async () => {
-        if (API) return (await fetch(API)).json();
-        // Google answers for a tab that does not exist with the first tab, so a tab counts only when its first header matches.
-        const tab = async (name) => (([head, ...rows]) => (head?.[0] === HEADS[name] ? rows : undefined))(await csv(name));
-        return Object.fromEntries(await Promise.all(TABS.map(async (name) => [name, await tab(name)])));
+        if (API) {
+          const data = await (await fetch(API)).json();
+          // A script deployed before the Balls tab does not send it, so it comes from the public sheet instead.
+          return data.Balls ? data : { ...data, Balls: await tab('Balls').catch(() => undefined) };
+        }
+        return Object.fromEntries(await Promise.all(Object.keys(HEADS).map(async (name) => [name, await tab(name)])));
       };
 
       /** What is wrong with the loaded sheet, as sentences. A missing tab or an empty one stops the page; a bad row does not. */
@@ -378,7 +404,37 @@
 
       // The court's floor is the one place with inline styles: Astryx has no lines and no ball.
       const BALL = 12;
-      const BALL_COLORS = ['#2eba62', '#367ee8', '#8a56de', '#e862ae', '#dc383e', '#0e0e12'];
+      // The shade of each ball color, matched to the real balls: Penn Ultra-Blue, Pro Penn Green and Pink, the purple
+      // and black balls, a Fireball red, and the half-and-half balls built from them. A color not listed here is taken
+      // as the browser names it, and one the browser does not know is gray.
+      const BALL_SHADES = {
+        blue: '#1f5fd1',
+        green: '#2fae4a',
+        purple: '#6c3fc0',
+        pink: '#f0559e',
+        red: '#d92b2c',
+        black: '#18181c',
+        orange: '#f2742a',
+        yellow: '#f0d22e',
+        white: '#f2f2ee',
+        gray: '#8a8f98',
+        grey: '#8a8f98',
+      };
+      const shadeOf = (color) => BALL_SHADES[color.toLowerCase()] ?? (CSS.supports('color', color) ? color : BALL_SHADES.gray);
+      /** A ball's colors, one or two. */
+      const ballColors = (ball) => halves(ball).map(shadeOf);
+      // The balls the court runs through when the sheet lists none.
+      const SOME_BALLS = ['Green', 'Blue', 'Purple', 'Pink', 'Red', 'Black', 'Blue + Black', 'Red + Black'];
+      /**
+       * A ball as an icon: Font Awesome's duotone half circle, its left half in the first color and its right half in
+       * the second. Like the floor, its colors are inline: Astryx and Font Awesome have no colors from the sheet. A thin
+       * ring in the text color keeps a black half visible on a dark menu.
+       */
+      const RING = 'drop-shadow(0 0 0.6px var(--color-text-primary)) drop-shadow(0 0 0.6px var(--color-text-primary))';
+      const ballIcon = (ball) => {
+        const [one, two = one] = ballColors(ball);
+        return html`<i className="fa-duotone fa-solid fa-circle-half" style=${{ '--fa-primary-color': one, '--fa-secondary-color': two, '--fa-secondary-opacity': 1, filter: RING }} aria-hidden="true" />`;
+      };
       const BALL_SHINE = 'radial-gradient(circle at 32% 30%, #fffb, #fff0 42%, #0008 80%)';
       const BALL_SHADOW = 'inset -1px -1.5px 2px #0006, 0 1px 2px #0006';
       const CROSS = { left: 1.25, top: 0.9 }; // Seconds for the ball to cross the court's length, and its width.
@@ -420,27 +476,21 @@
        * the right. Left to right they are the broken receiving line, the short line, and the service line.
        * In the service zone between the last two, a line near each side wall marks a doubles box and one
        * further in marks a drive serve. The ball rallies in the space to the right of the names, so it
-       * bounces off them instead of passing through. It changes color, and its last two looks are a
-       * blue/black half and a red/black half, each spinning clockwise around its center.
+       * bounces off them instead of passing through. `balls` are the balls it shows: one ball stays as it
+       * is, and several take turns. A half-and-half ball spins clockwise around its center.
        */
-      function Floor({ children }) {
+      function Floor({ balls, children }) {
         const still = useReducedMotion();
-        // Six solid colors, then a blue/black half and a red/black half. Each look holds, then blends, across one loop.
-        const looks = BALL_COLORS.length + 2;
-        const cycle = looks * 3;
-        const shown = [...BALL_COLORS, BALL_COLORS[1], BALL_COLORS[4]];
-        const colors = [];
-        const colorAt = [];
-        shown.forEach((color, i) => {
-          colors.push(color, color);
-          colorAt.push(i / looks, (i + 0.5) / looks);
-        });
-        colors.push(BALL_COLORS[0]);
-        colorAt.push(1);
-        // A half is on for its own share of the loop, and spins clockwise around the ball's center.
+        const looks = balls.map(ballColors).filter((colors) => colors.length);
+        // Each look holds, then blends into the next, across one loop. A half-and-half look shows its first color under its halves.
+        const cycle = looks.length * 3;
+        const colors = looks.flatMap(([color]) => [color, color]).concat(looks[0][0]);
+        const colorAt = looks.flatMap((_, i) => [i / looks.length, (i + 0.5) / looks.length]).concat(1);
+        // A pair of halves is on for its own look's share of the loop, and always when it is the only look.
         const halfWindow = (i) => {
-          const start = i / looks;
-          const end = (i + 1) / looks;
+          if (looks.length === 1) return { opacity: [1, 1], times: [0, 1] };
+          const start = i / looks.length;
+          const end = (i + 1) / looks.length;
           return end >= 1
             ? { opacity: [0, 0, 1, 1, 0], times: [0, start, start + 0.0001, 0.999, 1] }
             : { opacity: [0, 0, 1, 1, 0, 0], times: [0, start, start + 0.0001, end, end + 0.0001, 1] };
@@ -450,7 +500,7 @@
         const dot = (delay, opacity, inside) => html`
           <${motion.div}
             key=${delay}
-            style=${{ ...round, position: 'absolute', left: '55%', top: '40%', opacity, color: BALL_COLORS[0], backgroundColor: inside ? undefined : 'currentColor' }}
+            style=${{ ...round, position: 'absolute', left: '55%', top: '40%', opacity, color: looks[0][0], backgroundColor: inside ? undefined : 'currentColor' }}
             animate=${still ? undefined : { left: path('left').values, top: path('top').values, color: colors }}
             transition=${still ? undefined : { ...rally(delay), color: loop(cycle, { delay, times: colorAt }) }}
           >
@@ -463,9 +513,9 @@
           const face = { opacity: halfWindow(i).opacity, rotate: [0, 360] };
           return html`
             <${motion.div}
-              key=${pair[0]}
+              key=${i}
               style=${{ ...round, position: 'absolute', inset: 0, backgroundImage: `conic-gradient(${pair[0]} 0 180deg, ${pair[1]} 180deg 360deg)` }}
-              animate=${still ? { opacity: 0 } : face}
+              animate=${still ? { opacity: looks.length === 1 ? 1 : 0 } : face}
               transition=${still ? undefined : { opacity: loop(cycle, { times: halfWindow(i).times }), rotate: loop(1.5) }}
             />
           `;
@@ -473,7 +523,7 @@
         const ball = html`
           <${motion.div} style=${round} ...${still ? {} : squash('left')}>
             <${motion.div} style=${{ ...round, position: 'relative', backgroundColor: 'currentColor', boxShadow: BALL_SHADOW }} ...${still ? {} : squash('top')}>
-              ${[[BALL_COLORS[1], BALL_COLORS[5]], [BALL_COLORS[4], BALL_COLORS[5]]].map((pair, i) => half(pair, BALL_COLORS.length + i))}
+              ${looks.map((look, i) => look.length > 1 && half(look, i))}
               <div style=${{ ...round, position: 'absolute', inset: 0, backgroundImage: BALL_SHINE }} />
             <//>
           <//>
@@ -488,7 +538,7 @@
               ${line({ insetBlock: 0, left: along(2), width: 2 })}
               ${line({ insetBlock: 0, left: along(3), width: 2 })}
               ${['13%', '23%'].flatMap((from) => [line({ ...zone, top: from }, from), line({ ...zone, bottom: from }, `-${from}`)])}
-              <div style=${{ position: 'absolute', inset: `0 ${BALL}px ${BALL}px 0` }}>
+              <div key=${balls.join()} style=${{ position: 'absolute', inset: `0 ${BALL}px ${BALL}px 0` }}>
                 ${!still && TRAIL.map(([delay, opacity]) => dot(delay, opacity))}
                 ${dot(0, 1, ball)}
               </div>
@@ -498,7 +548,7 @@
       }
 
       /** The check-in row, the players sitting out, and the court. */
-      function Lineup({ roster, sides, bench, resting, stars, canEdit, onWin, onState, onSit }) {
+      function Lineup({ roster, sides, bench, resting, stars, balls, canEdit, onWin, onState, onSit }) {
         const court = sides.flat();
         const here = [...court, ...bench];
         // On a phone the names and trophies are a size smaller. `tall` fits three sides, so the court is one height for every game.
@@ -577,7 +627,7 @@
               `)}
             </div>
             <${Card} variant="green" padding=${0}>
-              <${Floor}>
+              <${Floor} balls=${balls}>
                 <${VStack} padding=${2} vAlign=${sides.length < 2 ? 'center' : 'between'} hAlign="start" minHeight=${tall}>
                   ${sides.length < 2 ? html`<${Text} color="secondary">${empty}<//>` : sides.map(team)}
                 <//>
@@ -892,6 +942,21 @@
         const [note, setNote] = useState(false);
         const [meal, setMeal] = useState(false);
         const [ask, setAsk] = useState(null);
+        // The ball menu's choice is this phone's own, kept in `localStorage`: `{ ball, cycle }`, with no ball for Rainbow.
+        // Only a win reaches the sheet, with the ball this phone shows.
+        const [pick, setPick] = useState(() => {
+          try {
+            return JSON.parse(localStorage.getItem('ball')) ?? {};
+          } catch {
+            return {};
+          }
+        });
+        const remember = (next) => {
+          try {
+            localStorage.setItem('ball', JSON.stringify(next));
+          } catch {}
+          setPick(next);
+        };
         const { data, error, mutate } = useSWR('sheet', load, {
           // The page opens at once with the sheet as this phone last saw it, and the fresh one replaces it when it arrives.
           fallbackData: REMEMBERED,
@@ -933,6 +998,13 @@
         const around = [...here, ...resting];
         const earlier = Object.keys(byDate).filter((d) => d < today).sort();
         const attendance = [...earlier.map((d) => playersIn(byDate[d])), around.length ? around : playersIn(dayMatches)];
+        // The balls on the Balls tab, and the one in play on this phone. A picked ball stays. In Cycle the ball changes at
+        // every reshuffle and win. In Rainbow there is none: the court runs through every ball and a win logs no ball.
+        const balls = (data.Balls ?? []).map(([name]) => String(name ?? '').trim()).filter(Boolean);
+        const ball = balls.includes(pick.ball) ? pick.ball : '';
+        const mode = !ball ? 'Rainbow' : pick.cycle ? 'Cycle' : ball;
+        const cycle = (court, history) => remember({ ball: nextBall(balls, history, court, ball), cycle: true });
+        const nextFor = (lineup, history) => mode === 'Cycle' && cycle(lineup.sides.flat(), history);
 
         const save = async (set) => {
           // Every control shows without a script, and a change then says why it cannot be saved.
@@ -969,12 +1041,40 @@
           arrange(playing, state === 'Playing' ? { first: [name], sides: [] } : {}, rest);
         };
         const sitOut = (name, swapWith) => arrange(here, { out: [name], first: [swapWith] });
-        const reshuffle = () => setLineup(shuffled(here, dayMatches, sides, today));
-        const win = (i) => {
-          const row = [today, now.toFormat('HH:mm'), ...[0, 1, 2].map((n) => (sides[n] ?? []).join('+')), `Side ${i + 1}`];
-          const Matches = data.Matches.toSpliced(findLastIndex(data.Matches, (r) => r[0] <= today) + 1, 0, row);
-          setLineup(plan(here, parseMatches(Matches).filter((m) => m.date === today), { day: today }), resting, { Matches });
+        const reshuffle = () => {
+          const lineup = shuffled(here, dayMatches, sides, today);
+          setLineup(lineup);
+          nextFor(lineup, dayMatches);
         };
+        const win = (i) => {
+          const row = [today, now.toFormat('HH:mm'), ...[0, 1, 2].map((n) => (sides[n] ?? []).join('+')), `Side ${i + 1}`, ball];
+          const Matches = data.Matches.toSpliced(findLastIndex(data.Matches, (r) => r[0] <= today) + 1, 0, row);
+          const history = parseMatches(Matches).filter((m) => m.date === today);
+          const lineup = plan(here, history, { day: today });
+          setLineup(lineup, resting, { Matches });
+          nextFor(lineup, history);
+        };
+        const pickBall = (choice) => {
+          if (choice === mode) return;
+          if (choice === 'Cycle') cycle(sides.flat(), dayMatches);
+          else remember({ ball: choice === 'Rainbow' ? '' : choice });
+        };
+        // The ball button is a pile of balls, since the court shows the ball in play. It opens the balls by name, then
+        // Cycle and Rainbow. The menu is as tall as its rows, so it does not scroll.
+        const ballButton = (props) => html`<${IconButton} label="Ball" icon=${fa('ball-pile')} variant="primary" ...${props} />`;
+        // Cycle and Rainbow say what they do when the pointer is over them. A ball's name says it already.
+        const choice = (label, icon, hint) => ({
+          id: label,
+          label: hint ? tip(hint, html`<${HStack} width="100%"><${Text}>${label}<//><//>`) : label,
+          icon,
+          endContent: label === mode && fa('check'),
+          onClick: () => pickBall(label),
+        });
+        const ballItems = [
+          ...[...balls].sort((a, b) => a.localeCompare(b)).map((name) => choice(name, ballIcon(name))),
+          choice('Cycle', fa('arrows-rotate'), 'A new ball after every new game - the one the players on court have played with least today'),
+          choice('Rainbow', fa('rainbow'), 'The court ball changes color all the time, and a win records no particular ball'),
+        ];
         const setWinner = (m, i) => save({ Matches: data.Matches.map((row, at) => (at === m.row ? row.toSpliced(5, 1, `Side ${i + 1}`) : row)) });
         const remove = (m, description) =>
           setAsk({ title: 'Delete This Result?', description, actionLabel: 'Delete', actionVariant: 'destructive', onAction: () => save({ Matches: data.Matches.filter((_, at) => at !== m.row) }) });
@@ -1006,6 +1106,7 @@
               <${HStack} gap=${1} vAlign="center" hAlign="between">
                 ${button('Dinner tonight', 'utensils', { variant: 'secondary', onClick: () => setMeal(true) })}
                 <${HStack} gap=${1}>
+                  ${canEdit && balls.length > 0 && tip(`Ball: ${mode === 'Cycle' ? `${ball}, cycling` : mode}. Tap to change.`, html`<${DropdownMenu} renderTrigger=${ballButton} items=${ballItems} menuWidth=${170} menuMaxHeight=${44 * ballItems.length + 16} alignment="end" />`)}
                   ${canEdit && button('Reshuffle teams', 'shuffle', { isDisabled: here.length < 4, onClick: reshuffle })}
                   ${button(canEdit ? 'Switch to read only' : 'Allow changes', 'eye', { onClick: toggleLock })}
                 <//>
@@ -1014,7 +1115,7 @@
               ${fault}
               ${!API && html`<${Banner} status="warning" icon=${fa('triangle-exclamation')} title="Changes cannot be saved" description=${NO_SCRIPT} />`}
 
-              <${Lineup} roster=${roster} sides=${sides} bench=${bench} resting=${resting} stars=${awards(standings(dayMatches, table))} canEdit=${canEdit} onWin=${win} onState=${setState} onSit=${sitOut} />
+              <${Lineup} roster=${roster} sides=${sides} bench=${bench} resting=${resting} stars=${awards(standings(dayMatches, table))} balls=${ball ? [ball] : balls.length ? balls : SOME_BALLS} canEdit=${canEdit} onWin=${win} onState=${setState} onSit=${sitOut} />
               <${Stats} matches=${matches} table=${table} today=${today} canEdit=${canEdit} onInfo=${() => setNote(true)} onWinner=${setWinner} onDelete=${remove} />
               <${ScoreNote} table=${table} isOpen=${note} onOpenChange=${setNote} />
               <${Dinner} places=${places} days=${attendance} isOpen=${meal} onOpenChange=${setMeal} />
