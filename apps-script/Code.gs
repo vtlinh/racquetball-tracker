@@ -9,7 +9,7 @@
  * GET   { rev, Players: [[...]], Matches: [[...]], Scoring: [[...]], Restaurants: [[...]], Balls: [[...]] }
  *       Each tab's rows under its header, as the text the cells show. `rev` names that content.
  *       A tab the sheet does not have is left out.
- * POST  { rev, set: { Players: [[...]], Matches: [[...]], Balls: [[...]] } } replaces the rows of those tabs and
+ * POST  { rev, set: { Players: [[...]], Matches: [[...]] } } replaces the rows of those tabs and
  *       answers like GET. When the sheet no longer matches `rev`, because another phone or a
  *       person changed it first, nothing is written and the answer has `stale: true`.
  */
@@ -20,7 +20,7 @@
  */
 
 const READ = ['Players', 'Matches', 'Scoring', 'Restaurants', 'Balls'];
-const WRITE = ['Players', 'Matches', 'Balls'];
+const WRITE = ['Players', 'Matches'];
 
 function doGet() {
   return json_(read_());
@@ -33,7 +33,7 @@ function doPost(e) {
     const { rev, set } = JSON.parse(e.postData.contents);
     const now = read_();
     if (rev !== now.rev) return json_({ ...now, stale: true });
-    WRITE.filter((tab) => set[tab] && tab_(tab)).forEach((tab) => write_(tab, set[tab]));
+    WRITE.filter((tab) => set[tab]).forEach((tab) => write_(tab, set[tab]));
     return json_(read_());
   } finally {
     lock.releaseLock();

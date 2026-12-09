@@ -942,6 +942,21 @@
         const [note, setNote] = useState(false);
         const [meal, setMeal] = useState(false);
         const [ask, setAsk] = useState(null);
+        // The ball menu's choice is this phone's own, kept in `localStorage`: `{ ball, cycle }`, with no ball for Rainbow.
+        // Only a win reaches the sheet, with the ball this phone shows.
+        const [pick, setPick] = useState(() => {
+          try {
+            return JSON.parse(localStorage.getItem('ball')) ?? {};
+          } catch {
+            return {};
+          }
+        });
+        const remember = (next) => {
+          try {
+            localStorage.setItem('ball', JSON.stringify(next));
+          } catch {}
+          setPick(next);
+        };
         const { data, error, mutate } = useSWR('sheet', load, {
           // The page opens at once with the sheet as this phone last saw it, and the fresh one replaces it when it arrives.
           fallbackData: REMEMBERED,
@@ -983,15 +998,13 @@
         const around = [...here, ...resting];
         const earlier = Object.keys(byDate).filter((d) => d < today).sort();
         const attendance = [...earlier.map((d) => playersIn(byDate[d])), around.length ? around : playersIn(dayMatches)];
-        // The balls on the Balls tab, and the menu's choice, kept beside the ball in play: `Fixed` stays on that ball, and
-        // `Cycle` changes it at every reshuffle and win. With neither the choice is Rainbow: the court runs through every
-        // ball and a result leaves the Ball column empty.
+        // The balls on the Balls tab, and the one in play on this phone. A picked ball stays. In Cycle the ball changes at
+        // every reshuffle and win. In Rainbow there is none: the court runs through every ball and a win logs no ball.
         const balls = (data.Balls ?? []).map(([name]) => String(name ?? '').trim()).filter(Boolean);
-        const [ball = '', how] = (data.Balls ?? []).find((row) => ['Fixed', 'Cycle'].includes(String(row[1] ?? '').trim()))?.map((cell) => cell.trim()) ?? [];
-        const mode = how === 'Cycle' ? 'Cycle' : ball || 'Rainbow';
-        const setBall = (pick, how) => ({ Balls: balls.map((name) => [name, name === pick ? how : '']) });
-        const cycle = (court, history) => setBall(nextBall(balls, history, court, ball), 'Cycle');
-        const nextFor = (lineup, history) => (mode === 'Cycle' ? cycle(lineup.sides.flat(), history) : {});
+        const ball = balls.includes(pick.ball) ? pick.ball : '';
+        const mode = !ball ? 'Rainbow' : pick.cycle ? 'Cycle' : ball;
+        const cycle = (court, history) => remember({ ball: nextBall(balls, history, court, ball), cycle: true });
+        const nextFor = (lineup, history) => mode === 'Cycle' && cycle(lineup.sides.flat(), history);
 
         const save = async (set) => {
           // Every control shows without a script, and a change then says why it cannot be saved.
@@ -1030,17 +1043,22 @@
         const sitOut = (name, swapWith) => arrange(here, { out: [name], first: [swapWith] });
         const reshuffle = () => {
           const lineup = shuffled(here, dayMatches, sides, today);
-          setLineup(lineup, resting, nextFor(lineup, dayMatches));
+          setLineup(lineup);
+          nextFor(lineup, dayMatches);
         };
         const win = (i) => {
           const row = [today, now.toFormat('HH:mm'), ...[0, 1, 2].map((n) => (sides[n] ?? []).join('+')), `Side ${i + 1}`, ball];
           const Matches = data.Matches.toSpliced(findLastIndex(data.Matches, (r) => r[0] <= today) + 1, 0, row);
           const history = parseMatches(Matches).filter((m) => m.date === today);
           const lineup = plan(here, history, { day: today });
-          setLineup(lineup, resting, { Matches, ...nextFor(lineup, history) });
+          setLineup(lineup, resting, { Matches });
+          nextFor(lineup, history);
         };
-        const pickBall = (choice) =>
-          choice !== mode && save(choice === 'Cycle' ? cycle(sides.flat(), dayMatches) : setBall(choice, 'Fixed'));
+        const pickBall = (choice) => {
+          if (choice === mode) return;
+          if (choice === 'Cycle') cycle(sides.flat(), dayMatches);
+          else remember({ ball: choice === 'Rainbow' ? '' : choice });
+        };
         // The ball button is a pile of balls, since the court shows the ball in play. It opens the balls by name, then
         // Cycle and Rainbow. The menu is as tall as its rows, so it does not scroll.
         const ballButton = (props) => html`<${IconButton} label="Ball" icon=${fa('ball-pile')} variant="primary" ...${props} />`;
