@@ -6,9 +6,9 @@
  * in API_URL in index.html. After a later change to this file, use Deploy > Manage deployments >
  * Edit > Version: New version, so the URL stays the same.
  *
- * GET   { rev, Players: [[...]], Matches: [[...]], Scoring: [[...]], Restaurants: [[...]], Balls: [[...]] }
+ * GET   { rev, Players: [[...]], Matches: [[...]], ... } with every tab of the sheet, by its name.
  *       Each tab's rows under its header, as the text the cells show. `rev` names that content.
- *       A tab the sheet does not have is left out.
+ *       A new tab is sent as soon as it is added, with no change to this file.
  * POST  { rev, set: { Players: [[...]], Matches: [[...]] } } replaces the rows of those tabs and
  *       answers like GET. When the sheet no longer matches `rev`, because another phone or a
  *       person changed it first, nothing is written and the answer has `stale: true`.
@@ -19,7 +19,6 @@
  * @OnlyCurrentDoc
  */
 
-const READ = ['Players', 'Matches', 'Scoring', 'Restaurants', 'Balls'];
 const WRITE = ['Players', 'Matches'];
 
 function doGet() {
@@ -51,9 +50,9 @@ function tab_(name) {
 /** Every tab's rows under the header. A row with an empty first cell is skipped. */
 function read_() {
   const data = {};
-  READ.filter((name) => tab_(name)).forEach((name) => {
-    const rows = tab_(name).getDataRange().getDisplayValues().slice(1);
-    data[name] = rows.filter((row) => row[0].trim());
+  SpreadsheetApp.getActiveSpreadsheet().getSheets().forEach((tab) => {
+    const rows = tab.getDataRange().getDisplayValues().slice(1);
+    data[tab.getName()] = rows.filter((row) => row[0].trim());
   });
   data.rev = Utilities.base64Encode(
     Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(data)),
