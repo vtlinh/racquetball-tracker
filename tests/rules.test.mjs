@@ -5,8 +5,8 @@ import { test } from 'node:test';
 
 const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const block = /<script id="rules">([\s\S]*?)<\/script>/.exec(page)[1];
-const names = 'gameOf, parseMatches, pointTable, matchPoints, standings, awards, teamKey, split, plan, shuffled, halves, nextBall, objectors, dinner';
-const { gameOf, parseMatches, pointTable, matchPoints, standings, awards, teamKey, split, plan, shuffled, halves, nextBall, objectors, dinner } =
+const names = 'gameOf, parsePlayers, parseMatches, pointTable, parsePlaces, parseBalls, matchPoints, standings, awards, teamKey, split, plan, shuffled, halves, nextBall, objectors, dinner';
+const { gameOf, parsePlayers, parseMatches, pointTable, parsePlaces, parseBalls, matchPoints, standings, awards, teamKey, split, plan, shuffled, halves, nextBall, objectors, dinner } =
   new Function(`${block}; return { ${names} };`)();
 
 /** `A+B v C+D` as sides, and as a match that the side at `win` won. */
@@ -264,14 +264,32 @@ test('then the ball played least today, and a tie after that is random', () => {
   assert.deepEqual(picks(['Red', 'Blue'], [with_('A v B', '')], ['A', 'B'], ''), ['Blue', 'Red']);
 });
 
+// ---- The sheet ----
+
+test('each tab is read into clean values, with a default for every missing cell', () => {
+  assert.deepEqual(parsePlayers([[' Doug ', 'Bench'], ['Leo'], ['', 'Rest']]), [{ name: 'Doug', status: 'Bench' }, { name: 'Leo', status: '' }]);
+  assert.deepEqual(parsePlaces([['ReBar', 'Bar', ' Nate,Doug ', 'abc'], ['Lulu']]), [
+    { name: 'ReBar', cuisine: 'Bar', haters: ['Nate', 'Doug'], where: 'abc' },
+    { name: 'Lulu', cuisine: '', haters: [], where: '' },
+  ]);
+  assert.deepEqual(parseBalls([[' Red '], ['Red + Black'], ['']]), ['Red', 'Red + Black']);
+});
+
+test('the group\'s balls stand in when the Balls tab is missing or empty', (t) => {
+  t.mock.method(console, 'error', () => {});
+  assert.equal(parseBalls(undefined).length, 7);
+  assert.equal(parseBalls([]).length, 7);
+  assert.equal(console.error.mock.callCount(), 2);
+});
+
 // ---- Dinner ----
 
 const PLACES = [
-  { name: 'Viva', cuisine: 'Mexican', haters: '' },
-  { name: 'Lulu', cuisine: 'Thai', haters: '' },
-  { name: 'Obaltan', cuisine: 'Korean', haters: '' },
-  { name: 'Kalbi', cuisine: 'Korean', haters: '' },
-  { name: 'ReBar', cuisine: 'Bar', haters: 'Nate, Doug' },
+  { name: 'Viva', cuisine: 'Mexican', haters: [] },
+  { name: 'Lulu', cuisine: 'Thai', haters: [] },
+  { name: 'Obaltan', cuisine: 'Korean', haters: [] },
+  { name: 'Kalbi', cuisine: 'Korean', haters: [] },
+  { name: 'ReBar', cuisine: 'Bar', haters: ['Nate', 'Doug'] },
 ];
 const WITH_NATE = ['Leo', 'Nate'];
 const after = (...days) => dinner(PLACES, days).name;

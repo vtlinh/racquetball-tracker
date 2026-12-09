@@ -51,10 +51,16 @@
       // The rules for scoring, the lineup, and dinner: plain functions with no imports and no page or
       // network access, so tests/rules.test.mjs can run this block as it is.
 
-      // ---- Scoring ----
+      // ---- The sheet ----
+      // Each tab is read once, here, into clean values with their defaults. Nothing after this guards a cell.
 
-      /** Singles, Doubles or Triples, from the sides of a match. */
-      const gameOf = (sides) => (sides.length === 3 ? 'Triples' : sides[0].length === 2 ? 'Doubles' : 'Singles');
+      /** A tab's rows as text: every row `width` cells wide, and every cell a trimmed string. */
+      const cells = (rows, width) => rows.map((row) => Array.from({ length: width }, (_, i) => String(row[i] ?? '').trim()));
+      /** The names in a cell, split at `by`: `Nate+Rick` or `Doug, Nate`. */
+      const namesIn = (cell, by) => cell.split(by).map((name) => name.trim()).filter(Boolean);
+
+      /** Players tab rows (Players, Status) as `{ name, status }`. */
+      const parsePlayers = (rows) => cells(rows, 2).filter(([name]) => name).map(([name, status]) => ({ name, status }));
 
       /**
        * Matches tab rows (Date, Time, Side 1, Side 2, Side 3, Winner, Ball) as matches. Players on a side
@@ -62,19 +68,37 @@
        * not picked. A row that is not a full result is skipped. `row` is the match's position in the tab.
        */
       const parseMatches = (rows) =>
-        rows.flatMap(([date, time, s1, s2, s3, winner, ball], row) => {
-          const names = (cell) => String(cell ?? '').split('+').map((n) => n.trim()).filter(Boolean);
-          const sides = [s1, s2, s3].map(names).filter((side) => side.length);
-          const win = Number(/^side\s*(\d)$/i.exec(String(winner ?? '').trim())?.[1]) - 1;
+        cells(rows, 7).flatMap(([date, time, s1, s2, s3, winner, ball], row) => {
+          const sides = [s1, s2, s3].map((side) => namesIn(side, '+')).filter((side) => side.length);
+          const win = Number(/^side\s*(\d)$/i.exec(winner)?.[1]) - 1;
           const ok = /^\d{4}-\d{2}-\d{2}$/.test(date) && sides.length >= 2 && sides[win];
-          return ok ? [{ row, date, time: String(time ?? '').trim(), sides, win, game: gameOf(sides), ball: String(ball ?? '').trim() }] : [];
+          return ok ? [{ row, date, time, sides, win, game: gameOf(sides), ball }] : [];
         });
 
       /** Scoring tab rows (Game, Winner) as the points each winning player gets: { Triples: 4, ... }. */
       const pointTable = (rows) =>
-        Object.fromEntries(
-          rows.map(([game, points]) => [String(game ?? '').trim(), Number(points)]).filter(([game, points]) => game && Number.isFinite(points)),
-        );
+        Object.fromEntries(cells(rows, 2).map(([game, points]) => [game, Number(points)]).filter(([game, points]) => game && Number.isFinite(points)));
+
+      /** Restaurants tab rows (Name, Cuisine, Haters, Place ID) as places. `haters` is a list of names. */
+      const parsePlaces = (rows) =>
+        cells(rows, 4).filter(([name]) => name).map(([name, cuisine, haters, where]) => ({ name, cuisine, haters: namesIn(haters, /[,;]/), where }));
+
+      /** Balls tab rows as ball names, or the group's balls when the tab is missing, unreadable, or empty. */
+      const parseBalls = (rows) => {
+        try {
+          const balls = cells(rows, 1).flat().filter(Boolean);
+          if (!balls.length) throw new Error('The Balls tab is empty');
+          return balls;
+        } catch (error) {
+          console.error('Could not read the balls from the sheet', error);
+          return ['Red', 'Purple', 'Green', 'Blue', 'Red + Black', 'Blue + Black', 'Pink'];
+        }
+      };
+
+      // ---- Scoring ----
+
+      /** Singles, Doubles or Triples, from the sides of a match. */
+      const gameOf = (sides) => (sides.length === 3 ? 'Triples' : sides[0].length === 2 ? 'Doubles' : 'Singles');
 
       /** Points per player for one match. The losers split what the winners gain, so a match sums to zero. */
       const matchPoints = (match, table) => {
@@ -212,12 +236,11 @@
       // ---- Dinner ----
 
       /**
-       * Who rules a place out tonight. Haters of `Doug, Nate` names Doug and Nate, and whichever
-       * of them is here rules it out. Until someone is checked in, everyone it names does.
+       * Who rules a place out tonight: whichever of its haters is here. Until someone is checked in,
+       * every hater does.
        */
       const objectors = (place, here) => {
-        const named = place.haters.split(/[,;]/).map((name) => name.trim()).filter(Boolean);
-        return here.length ? named.filter((name) => here.includes(name)) : named;
+        return here.length ? place.haters.filter((name) => here.includes(name)) : place.haters;
       };
       /** A place is an option only when nobody here rules it out. */
       const isOpen = (place, here) => !objectors(place, here).length;
@@ -278,7 +301,7 @@
       const COMMIT = '__GIT_SHA__'; // `npm run site` writes the commit here.
       const ZONE = 'America/New_York';
       const HEADS = { Players: 'Players', Matches: 'Date', Scoring: 'Game', Restaurants: 'Name', Balls: 'Balls' }; // Each tab and its first header.
-      const TABS = without(Object.keys(HEADS), 'Balls'); // The tabs the page cannot do without. Without balls the ball runs through every color.
+      const TABS = without(Object.keys(HEADS), 'Balls'); // The tabs the page cannot do without. Without balls, parseBalls gives the group's own.
       const GOLD = '#f2b10c'; // The trophy.
       // What a player can be today, and the color of their box.
       const STATES = { Playing: 'blue', Watching: 'purple', Resting: 'orange', Absent: 'gray' };
@@ -308,9 +331,7 @@
       const tab = async (name) => (([head, ...rows]) => (head?.[0] === HEADS[name] ? rows : undefined))(await csv(name));
       const load = async () => {
         if (API) {
-          const data = await (await fetch(API)).json();
-          // A script deployed before the Balls tab does not send it, so it comes from the public sheet instead.
-          return data.Balls ? data : { ...data, Balls: await tab('Balls').catch(() => undefined) };
+          return (await fetch(API)).json();
         }
         return Object.fromEntries(await Promise.all(Object.keys(HEADS).map(async (name) => [name, await tab(name)])));
       };
@@ -320,7 +341,7 @@
         const missing = TABS.filter((tab) => !Array.isArray(data?.[tab]));
         if (missing.length) return { stop: true, list: missing.map((tab) => `The ${tab} tab is missing.`) };
         const bad = data.Matches.flatMap((row, at) => (parseMatches([row]).length ? [] : [at + 2]));
-        const empty = [!data.Players.length && 'The Players tab has no players.', !Object.keys(pointTable(data.Scoring)).length && 'The Scoring tab has no points.'].filter(Boolean);
+        const empty = [!parsePlayers(data.Players).length && 'The Players tab has no players.', !Object.keys(pointTable(data.Scoring)).length && 'The Scoring tab has no points.'].filter(Boolean);
         return { stop: empty.length > 0, list: [...empty, ...(bad.length ? [`The Matches tab has rows the page cannot read and leaves out: ${bad.join(', ')}.`] : [])] };
       };
       const NO_SCRIPT = 'This page has no script to write to the sheet, so changes cannot be saved.';
@@ -423,8 +444,6 @@
       const shadeOf = (color) => BALL_SHADES[color.toLowerCase()] ?? (CSS.supports('color', color) ? color : BALL_SHADES.gray);
       /** A ball's colors, one or two. */
       const ballColors = (ball) => halves(ball).map(shadeOf);
-      // The balls the court runs through when the sheet lists none.
-      const SOME_BALLS = ['Green', 'Blue', 'Purple', 'Pink', 'Red', 'Black', 'Blue + Black', 'Red + Black'];
       /**
        * A ball as an icon: Font Awesome's duotone half circle, its left half in the first color and its right half in
        * the second. Like the floor, its colors are inline: Astryx and Font Awesome have no colors from the sheet. A thin
@@ -982,10 +1001,11 @@
         const canEdit = !locked;
         const matches = parseMatches(data.Matches);
         const table = pointTable(data.Scoring);
-        const places = data.Restaurants.map(([name, cuisine, haters = '', where = '']) => ({ name, cuisine, haters, where }));
-        const roster = data.Players.map(([name]) => name).filter(Boolean);
+        const places = parsePlaces(data.Restaurants);
+        const players = parsePlayers(data.Players);
+        const roster = players.map((player) => player.name);
         // A status stays until someone changes it, so a new day starts with the last lineup.
-        const having = (status) => data.Players.filter((row) => (row[1] ?? '') === status).map(([name]) => name);
+        const having = (status) => players.filter((player) => player.status === status).map((player) => player.name);
         const sides = [1, 2, 3].map((n) => having(`Side ${n}`)).filter((side) => side.length);
         const bench = having('Bench');
         // Resting players are here but take no turn until they choose to play again.
@@ -1000,7 +1020,7 @@
         const attendance = [...earlier.map((d) => playersIn(byDate[d])), around.length ? around : playersIn(dayMatches)];
         // The balls on the Balls tab, and the one in play on this phone. A picked ball stays. In Cycle the ball changes at
         // every reshuffle and win. In Rainbow there is none: the court runs through every ball and a win logs no ball.
-        const balls = (data.Balls ?? []).map(([name]) => String(name ?? '').trim()).filter(Boolean);
+        const balls = parseBalls(data.Balls);
         const ball = balls.includes(pick.ball) ? pick.ball : '';
         const mode = !ball ? 'Rainbow' : pick.cycle ? 'Cycle' : ball;
         const cycle = (court, history) => remember({ ball: nextBall(balls, history, court, ball), cycle: true });
@@ -1106,7 +1126,7 @@
               <${HStack} gap=${1} vAlign="center" hAlign="between">
                 ${button('Dinner tonight', 'utensils', { variant: 'secondary', onClick: () => setMeal(true) })}
                 <${HStack} gap=${1}>
-                  ${canEdit && balls.length > 0 && tip(`Ball: ${mode === 'Cycle' ? `${ball}, cycling` : mode}. Tap to change.`, html`<${DropdownMenu} renderTrigger=${ballButton} items=${ballItems} menuWidth=${170} menuMaxHeight=${44 * ballItems.length + 16} alignment="end" />`)}
+                  ${canEdit && tip(`Ball: ${mode === 'Cycle' ? `${ball}, cycling` : mode}. Tap to change.`, html`<${DropdownMenu} renderTrigger=${ballButton} items=${ballItems} menuWidth=${170} menuMaxHeight=${44 * ballItems.length + 16} alignment="end" />`)}
                   ${canEdit && button('Reshuffle teams', 'shuffle', { isDisabled: here.length < 4, onClick: reshuffle })}
                   ${button(canEdit ? 'Switch to read only' : 'Allow changes', 'eye', { onClick: toggleLock })}
                 <//>
@@ -1115,7 +1135,7 @@
               ${fault}
               ${!API && html`<${Banner} status="warning" icon=${fa('triangle-exclamation')} title="Changes cannot be saved" description=${NO_SCRIPT} />`}
 
-              <${Lineup} roster=${roster} sides=${sides} bench=${bench} resting=${resting} stars=${awards(standings(dayMatches, table))} balls=${ball ? [ball] : balls.length ? balls : SOME_BALLS} canEdit=${canEdit} onWin=${win} onState=${setState} onSit=${sitOut} />
+              <${Lineup} roster=${roster} sides=${sides} bench=${bench} resting=${resting} stars=${awards(standings(dayMatches, table))} balls=${ball ? [ball] : balls} canEdit=${canEdit} onWin=${win} onState=${setState} onSit=${sitOut} />
               <${Stats} matches=${matches} table=${table} today=${today} canEdit=${canEdit} onInfo=${() => setNote(true)} onWinner=${setWinner} onDelete=${remove} />
               <${ScoreNote} table=${table} isOpen=${note} onOpenChange=${setNote} />
               <${Dinner} places=${places} days=${attendance} isOpen=${meal} onOpenChange=${setMeal} />
