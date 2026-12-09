@@ -1044,11 +1044,18 @@
         // The ball button is a pile of balls, since the court shows the ball in play. It opens the balls by name, then
         // Cycle and Rainbow. The menu is as tall as its rows, so it does not scroll.
         const ballButton = (props) => html`<${IconButton} label="Ball" icon=${fa('ball-pile')} variant="primary" ...${props} />`;
-        const choice = (label, icon) => ({ label, icon, endContent: label === mode && fa('check'), onClick: () => pickBall(label) });
+        // Cycle and Rainbow say what they do when the pointer is over them. A ball's name says it already.
+        const choice = (label, icon, hint) => ({
+          id: label,
+          label: hint ? tip(hint, html`<${HStack} width="100%"><${Text}>${label}<//><//>`) : label,
+          icon,
+          endContent: label === mode && fa('check'),
+          onClick: () => pickBall(label),
+        });
         const ballItems = [
           ...[...balls].sort((a, b) => a.localeCompare(b)).map((name) => choice(name, ballIcon(name))),
-          choice('Cycle', fa('arrows-rotate')),
-          choice('Rainbow', fa('rainbow')),
+          choice('Cycle', fa('arrows-rotate'), 'A new ball after every reshuffle and win: the one the players on court have played with least today'),
+          choice('Rainbow', fa('rainbow'), 'The court ball changes color all the time, and a win records no ball'),
         ];
         const setWinner = (m, i) => save({ Matches: data.Matches.map((row, at) => (at === m.row ? row.toSpliced(5, 1, `Side ${i + 1}`) : row)) });
         const remove = (m, description) =>
