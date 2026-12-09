@@ -212,11 +212,11 @@
       // ---- Dinner ----
 
       /**
-       * Who rules a place out tonight. A preference of `-Doug, -Nate` names Doug and Nate, and whichever
+       * Who rules a place out tonight. Haters of `Doug, Nate` names Doug and Nate, and whichever
        * of them is here rules it out. Until someone is checked in, everyone it names does.
        */
       const objectors = (place, here) => {
-        const named = [...place.preferences.matchAll(/-\s*([^,;]+)/g)].map((m) => m[1].trim());
+        const named = place.haters.split(/[,;]/).map((name) => name.trim()).filter(Boolean);
         return here.length ? named.filter((name) => here.includes(name)) : named;
       };
       /** A place is an option only when nobody here rules it out. */
@@ -224,7 +224,7 @@
 
       /**
        * The place for the last of `days`, a list of who was there on each game day. First the places
-       * that a preference rules out tonight are left out. Then each game day takes the next cuisine
+       * that a hater rules out tonight are left out. Then each game day takes the next cuisine
        * of the places that are left, in tab order, and places that share a cuisine take turns.
        */
       const dinner = (places, days) => {
@@ -982,7 +982,7 @@
         const canEdit = !locked;
         const matches = parseMatches(data.Matches);
         const table = pointTable(data.Scoring);
-        const places = data.Restaurants.map(([name, cuisine, preferences = '', where = '']) => ({ name, cuisine, preferences, where }));
+        const places = data.Restaurants.map(([name, cuisine, haters = '', where = '']) => ({ name, cuisine, haters, where }));
         const roster = data.Players.map(([name]) => name).filter(Boolean);
         // A status stays until someone changes it, so a new day starts with the last lineup.
         const having = (status) => data.Players.filter((row) => (row[1] ?? '') === status).map(([name]) => name);
