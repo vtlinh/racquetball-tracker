@@ -193,21 +193,19 @@
       const halves = (ball) => String(ball).split('+').map((color) => color.trim()).filter(Boolean);
 
       /**
-       * The ball for the next game, out of `balls`, for the players on `court`, after today's `history`.
-       * It is never `current`, the ball just played, while there is another. Then, in turn:
-       *
-       * 1. The ball played least today, so the day goes through as many balls as it can.
-       * 2. The ball the most players on court have not played with today.
-       * 3. The ball the players on court have played with least today, all of them together.
-       * 4. Any of those, at random.
+       * The next ball in Cycle, out of `balls`, for the players on `court` after today's `history`: the ball the fewest of
+       * them have played with today, then the ball played least today, then any of those at random. It is never
+       * `current`, the ball just played, while there is another.
        */
       const nextBall = (balls, history, court, current = '', random = Math.random) => {
         const choices = balls.length > 1 ? balls.filter((ball) => ball !== current) : balls;
-        const used = tally(history.map((m) => m.ball).filter(Boolean));
-        const met = (ball, player) => history.filter((m) => m.ball === ball && m.sides.flat().includes(player)).length;
-        const rank = (ball) => [used[ball] || 0, -court.filter((p) => !met(ball, p)).length, court.reduce((n, p) => n + met(ball, p), 0)];
-        const versus = (x, y) => rank(x).map((r, i) => r - rank(y)[i]).find(Boolean) ?? 0;
-        const best = choices.filter((ball) => choices.every((other) => versus(ball, other) <= 0));
+        // How many on court have played with the ball today, plus a fraction under 1 for how often anyone has.
+        const cost = (ball) => {
+          const games = history.filter((m) => m.ball === ball);
+          return court.filter((p) => games.some((m) => m.sides.flat().includes(p))).length + games.length / (history.length + 1);
+        };
+        const least = Math.min(...choices.map(cost));
+        const best = choices.filter((ball) => cost(ball) === least);
         return best[Math.floor(random() * best.length)];
       };
 
@@ -985,18 +983,15 @@
         const around = [...here, ...resting];
         const earlier = Object.keys(byDate).filter((d) => d < today).sort();
         const attendance = [...earlier.map((d) => playersIn(byDate[d])), around.length ? around : playersIn(dayMatches)];
-        // The balls on the Balls tab, and the one in play. A picked ball is marked `In play` and stays until another is
-        // picked. In `Cycle` the ball in play is marked `Cycle` and changes at every reshuffle and win. With none marked the
-        // ball is random: the court runs through every ball and a result logs no ball.
+        // The balls on the Balls tab, and the menu's choice, kept beside the ball in play: `Fixed` stays on that ball, and
+        // `Cycle` changes it at every reshuffle and win. With neither the choice is Rainbow: the court runs through every
+        // ball and a result leaves the Ball column empty.
         const balls = (data.Balls ?? []).map(([name]) => String(name ?? '').trim()).filter(Boolean);
-        const statusOf = (at) => String(data.Balls[at]?.[1] ?? '').trim();
-        const ballAt = balls.findIndex((_, at) => ['In play', 'Cycle'].includes(statusOf(at)));
-        const ball = balls[ballAt] ?? '';
-        const cycling = ball !== '' && statusOf(ballAt) === 'Cycle';
-        const ballRows = (pick, status) => ({ Balls: balls.map((name) => [name, name === pick ? status : '']) });
-        // The next ball for a court, in Cycle. See `nextBall`.
-        const cycleTo = (court, history) => ballRows(nextBall(balls, history, court, ball), 'Cycle');
-        const nextFor = (lineup, history) => (cycling ? cycleTo(lineup.sides.flat(), history) : {});
+        const [ball = '', how] = (data.Balls ?? []).find((row) => ['Fixed', 'Cycle'].includes(String(row[1] ?? '').trim()))?.map((cell) => cell.trim()) ?? [];
+        const mode = how === 'Cycle' ? 'Cycle' : ball || 'Rainbow';
+        const setBall = (pick, how) => ({ Balls: balls.map((name) => [name, name === pick ? how : '']) });
+        const cycle = (court, history) => setBall(nextBall(balls, history, court, ball), 'Cycle');
+        const nextFor = (lineup, history) => (mode === 'Cycle' ? cycle(lineup.sides.flat(), history) : {});
 
         const save = async (set) => {
           // Every control shows without a script, and a change then says why it cannot be saved.
@@ -1044,20 +1039,16 @@
           const lineup = plan(here, history, { day: today });
           setLineup(lineup, resting, { Matches, ...nextFor(lineup, history) });
         };
-        const mode = cycling ? 'Cycle' : ball || 'Random';
-        const pickBall = (choice) => {
-          if (choice === mode) return;
-          if (choice === 'Cycle') save(cycleTo(sides.flat(), dayMatches));
-          else save(ballRows(choice === 'Random' ? '' : choice, 'In play'));
-        };
-        // The ball button shows the ball in play, or a pile of balls when it is random, and opens the balls by name, then
-        // Cycle and Random. The menu is as tall as its rows, so it does not scroll.
-        const ballButton = (props) => html`<${IconButton} label="Ball" icon=${ball ? ballIcon(ball) : fa('ball-pile')} variant="primary" ...${props} />`;
+        const pickBall = (choice) =>
+          choice !== mode && save(choice === 'Cycle' ? cycle(sides.flat(), dayMatches) : setBall(choice, 'Fixed'));
+        // The ball button shows the ball in play, or a rainbow in Rainbow, and opens the balls by name, then
+        // Cycle and Rainbow. The menu is as tall as its rows, so it does not scroll.
+        const ballButton = (props) => html`<${IconButton} label="Ball" icon=${ball ? ballIcon(ball) : fa('rainbow')} variant="primary" ...${props} />`;
         const choice = (label, icon) => ({ label, icon, endContent: label === mode && fa('check'), onClick: () => pickBall(label) });
         const ballItems = [
           ...[...balls].sort((a, b) => a.localeCompare(b)).map((name) => choice(name, ballIcon(name))),
           choice('Cycle', fa('arrows-rotate')),
-          choice('Random', fa('ball-pile')),
+          choice('Rainbow', fa('rainbow')),
         ];
         const setWinner = (m, i) => save({ Matches: data.Matches.map((row, at) => (at === m.row ? row.toSpliced(5, 1, `Side ${i + 1}`) : row)) });
         const remove = (m, description) =>
@@ -1090,7 +1081,7 @@
               <${HStack} gap=${1} vAlign="center" hAlign="between">
                 ${button('Dinner tonight', 'utensils', { variant: 'secondary', onClick: () => setMeal(true) })}
                 <${HStack} gap=${1}>
-                  ${canEdit && balls.length > 0 && tip(`Ball: ${cycling ? `${ball}, cycling` : mode}. Tap to change.`, html`<${DropdownMenu} renderTrigger=${ballButton} items=${ballItems} menuWidth=${170} menuMaxHeight=${44 * ballItems.length + 16} alignment="end" />`)}
+                  ${canEdit && balls.length > 0 && tip(`Ball: ${mode === 'Cycle' ? `${ball}, cycling` : mode}. Tap to change.`, html`<${DropdownMenu} renderTrigger=${ballButton} items=${ballItems} menuWidth=${170} menuMaxHeight=${44 * ballItems.length + 16} alignment="end" />`)}
                   ${canEdit && button('Reshuffle teams', 'shuffle', { isDisabled: here.length < 4, onClick: reshuffle })}
                   ${button(canEdit ? 'Switch to read only' : 'Allow changes', 'eye', { onClick: toggleLock })}
                 <//>

@@ -246,19 +246,21 @@ test('the day goes through every ball before it plays one again', () => {
   sameNames(day.map((m) => m.ball), BALLS);
 });
 
-test('among the balls played least today, the next one is new to the most players on court', () => {
-  // Each ball has been played once. Only Green is new to all of B, C and D.
+test('the next ball is the one the fewest players on court have played with today', () => {
+  // Only Green is new to all of B, C and D.
   const day = [with_('A v B', 'Red'), with_('B v C', 'Purple'), with_('A v D', 'Blue'), with_('C v D', 'Red + Black'), with_('A v E', 'Green')];
   assert.deepEqual(picks(BALLS, day, ['B', 'C', 'D'], 'Red'), ['Green']);
 });
 
-test('when as many players are new to two balls, the court has played the other less, and a tie is random', () => {
-  // A and B have both played Red twice and Blue once; C has played neither, so it is a tie on the first two counts.
+test('then the ball played least today, and a tie after that is random', () => {
+  // A and B have played Red and Blue twice each, and C neither, so they tie.
   const day = [with_('A v B', 'Red'), with_('A v B', 'Red'), with_('A v B', 'Blue'), with_('A v B', 'Blue')];
   assert.deepEqual(picks(['Red', 'Blue', 'Green'], day, ['A', 'B', 'C'], 'Green'), ['Blue', 'Red']);
-  // A ball nobody has used ties nothing: it wins.
+  // A ball nobody has used wins.
   assert.deepEqual(picks(['Red', 'Blue', 'Green', 'Pink'], day, ['A', 'B', 'C'], 'Green'), ['Pink']);
-  // A random result logs no ball, so it counts for none.
+  // Both are new to E and F, and Blue has been played less.
+  assert.deepEqual(picks(['Red', 'Blue', 'Green'], [with_('A v B', 'Red'), with_('C v D', 'Red'), with_('A v C', 'Blue')], ['E', 'F'], 'Green'), ['Blue']);
+  // A Rainbow result logs no ball, so it counts for none.
   assert.deepEqual(picks(['Red', 'Blue'], [with_('A v B', '')], ['A', 'B'], ''), ['Blue', 'Red']);
 });
 
