@@ -244,7 +244,7 @@
       import Papa from 'papaparse';
       import { DateTime } from 'luxon';
       import { motion, useReducedMotion } from 'motion/react';
-      import { findLastIndex, groupBy, maxBy, memoize, orderBy, uniq, without } from 'lodash-es';
+      import { findLastIndex, groupBy, maxBy, orderBy, uniq, without } from 'lodash-es';
       import { Theme } from '@astryxdesign/core/theme';
       import { neutralTheme } from '@astryxdesign/theme-neutral/built';
       import { AlertDialog } from '@astryxdesign/core/AlertDialog';
@@ -423,22 +423,17 @@
       const shadeOf = (color) => BALL_SHADES[color.toLowerCase()] ?? (CSS.supports('color', color) ? color : BALL_SHADES.gray);
       /** A ball's colors, one or two. */
       const ballColors = (ball) => halves(ball).map(shadeOf);
-      /**
-       * The balls on the Balls tab. When the tab is missing, cannot be read, or lists none, the error is logged and
-       * the group's balls stand in, so the court and the ball menu always have balls. Memoized by the tab's rows, so
-       * a failure is logged once per load and not on every render.
-       */
-      const readBalls = memoize((rows) => {
+      /** The balls on the Balls tab, or the group's balls when the tab is missing, unreadable, or empty. */
+      const readBalls = (rows) => {
         try {
-          if (!Array.isArray(rows)) throw new Error('The sheet sent no Balls tab');
-          const balls = rows.map(([name]) => String(name ?? '').trim()).filter(Boolean);
-          if (!balls.length) throw new Error('The Balls tab lists no balls');
+          const balls = rows.map(([name]) => name.trim()).filter(Boolean);
+          if (!balls.length) throw new Error('The Balls tab is empty');
           return balls;
         } catch (error) {
           console.error('Could not read the balls from the sheet', error);
           return ['Red', 'Purple', 'Green', 'Blue', 'Red + Black', 'Blue + Black', 'Pink'];
         }
-      });
+      };
       /**
        * A ball as an icon: Font Awesome's duotone half circle, its left half in the first color and its right half in
        * the second. Like the floor, its colors are inline: Astryx and Font Awesome have no colors from the sheet. A thin
