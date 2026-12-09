@@ -278,7 +278,7 @@
       const COMMIT = '__GIT_SHA__'; // `npm run site` writes the commit here.
       const ZONE = 'America/New_York';
       const HEADS = { Players: 'Players', Matches: 'Date', Scoring: 'Game', Restaurants: 'Name', Balls: 'Balls' }; // Each tab and its first header.
-      const TABS = without(Object.keys(HEADS), 'Balls'); // The tabs the page cannot do without. Without balls the ball runs through every color.
+      const TABS = without(Object.keys(HEADS), 'Balls'); // The tabs the page cannot do without. Without balls the page uses SOME_BALLS.
       const GOLD = '#f2b10c'; // The trophy.
       // What a player can be today, and the color of their box.
       const STATES = { Playing: 'blue', Watching: 'purple', Resting: 'orange', Absent: 'gray' };
@@ -423,8 +423,8 @@
       const shadeOf = (color) => BALL_SHADES[color.toLowerCase()] ?? (CSS.supports('color', color) ? color : BALL_SHADES.gray);
       /** A ball's colors, one or two. */
       const ballColors = (ball) => halves(ball).map(shadeOf);
-      // The balls the court runs through when the sheet lists none.
-      const SOME_BALLS = ['Green', 'Blue', 'Purple', 'Pink', 'Red', 'Black', 'Blue + Black', 'Red + Black'];
+      // The group's balls, used when the Balls tab cannot be read or lists none.
+      const SOME_BALLS = ['Red', 'Purple', 'Green', 'Blue', 'Red + Black', 'Blue + Black', 'Pink'];
       /**
        * A ball as an icon: Font Awesome's duotone half circle, its left half in the first color and its right half in
        * the second. Like the floor, its colors are inline: Astryx and Font Awesome have no colors from the sheet. A thin
@@ -1000,7 +1000,8 @@
         const attendance = [...earlier.map((d) => playersIn(byDate[d])), around.length ? around : playersIn(dayMatches)];
         // The balls on the Balls tab, and the one in play on this phone. A picked ball stays. In Cycle the ball changes at
         // every reshuffle and win. In Rainbow there is none: the court runs through every ball and a win logs no ball.
-        const balls = (data.Balls ?? []).map(([name]) => String(name ?? '').trim()).filter(Boolean);
+        const listed = (data.Balls ?? []).map(([name]) => String(name ?? '').trim()).filter(Boolean);
+        const balls = listed.length ? listed : SOME_BALLS;
         const ball = balls.includes(pick.ball) ? pick.ball : '';
         const mode = !ball ? 'Rainbow' : pick.cycle ? 'Cycle' : ball;
         const cycle = (court, history) => remember({ ball: nextBall(balls, history, court, ball), cycle: true });
@@ -1106,7 +1107,7 @@
               <${HStack} gap=${1} vAlign="center" hAlign="between">
                 ${button('Dinner tonight', 'utensils', { variant: 'secondary', onClick: () => setMeal(true) })}
                 <${HStack} gap=${1}>
-                  ${canEdit && balls.length > 0 && tip(`Ball: ${mode === 'Cycle' ? `${ball}, cycling` : mode}. Tap to change.`, html`<${DropdownMenu} renderTrigger=${ballButton} items=${ballItems} menuWidth=${170} menuMaxHeight=${44 * ballItems.length + 16} alignment="end" />`)}
+                  ${canEdit && tip(`Ball: ${mode === 'Cycle' ? `${ball}, cycling` : mode}. Tap to change.`, html`<${DropdownMenu} renderTrigger=${ballButton} items=${ballItems} menuWidth=${170} menuMaxHeight=${44 * ballItems.length + 16} alignment="end" />`)}
                   ${canEdit && button('Reshuffle teams', 'shuffle', { isDisabled: here.length < 4, onClick: reshuffle })}
                   ${button(canEdit ? 'Switch to read only' : 'Allow changes', 'eye', { onClick: toggleLock })}
                 <//>
@@ -1115,7 +1116,7 @@
               ${fault}
               ${!API && html`<${Banner} status="warning" icon=${fa('triangle-exclamation')} title="Changes cannot be saved" description=${NO_SCRIPT} />`}
 
-              <${Lineup} roster=${roster} sides=${sides} bench=${bench} resting=${resting} stars=${awards(standings(dayMatches, table))} balls=${ball ? [ball] : balls.length ? balls : SOME_BALLS} canEdit=${canEdit} onWin=${win} onState=${setState} onSit=${sitOut} />
+              <${Lineup} roster=${roster} sides=${sides} bench=${bench} resting=${resting} stars=${awards(standings(dayMatches, table))} balls=${ball ? [ball] : balls} canEdit=${canEdit} onWin=${win} onState=${setState} onSit=${sitOut} />
               <${Stats} matches=${matches} table=${table} today=${today} canEdit=${canEdit} onInfo=${() => setNote(true)} onWinner=${setWinner} onDelete=${remove} />
               <${ScoreNote} table=${table} isOpen=${note} onOpenChange=${setNote} />
               <${Dinner} places=${places} days=${attendance} isOpen=${meal} onOpenChange=${setMeal} />
