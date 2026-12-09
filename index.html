@@ -429,11 +429,13 @@
       const SOME_BALLS = ['Green', 'Blue', 'Purple', 'Pink', 'Red', 'Black', 'Blue + Black', 'Red + Black'];
       /**
        * A ball as an icon: Font Awesome's duotone half circle, its left half in the first color and its right half in
-       * the second. Like the floor, its colors are inline: Astryx and Font Awesome have no colors from the sheet.
+       * the second. Like the floor, its colors are inline: Astryx and Font Awesome have no colors from the sheet. A thin
+       * ring in the text color keeps a black half visible on a dark menu.
        */
+      const RING = 'drop-shadow(0 0 0.6px var(--color-text-primary)) drop-shadow(0 0 0.6px var(--color-text-primary))';
       const ballIcon = (ball) => {
         const [one, two = one] = ballColors(ball);
-        return html`<i className="fa-duotone fa-solid fa-circle-half" style=${{ '--fa-primary-color': one, '--fa-secondary-color': two, '--fa-secondary-opacity': 1 }} aria-hidden="true" />`;
+        return html`<i className="fa-duotone fa-solid fa-circle-half" style=${{ '--fa-primary-color': one, '--fa-secondary-color': two, '--fa-secondary-opacity': 1, filter: RING }} aria-hidden="true" />`;
       };
       const BALL_SHINE = 'radial-gradient(circle at 32% 30%, #fffb, #fff0 42%, #0008 80%)';
       const BALL_SHADOW = 'inset -1px -1.5px 2px #0006, 0 1px 2px #0006';
@@ -983,13 +985,18 @@
         const around = [...here, ...resting];
         const earlier = Object.keys(byDate).filter((d) => d < today).sort();
         const attendance = [...earlier.map((d) => playersIn(byDate[d])), around.length ? around : playersIn(dayMatches)];
-        // The balls on the Balls tab, and the one in play, marked `In play` beside it. With none marked the ball is random:
-        // the court runs through every ball and a result logs no ball.
+        // The balls on the Balls tab, and the one in play. A picked ball is marked `In play` and stays until another is
+        // picked. In `Cycle` the ball in play is marked `Cycle` and changes at every reshuffle and win. With none marked the
+        // ball is random: the court runs through every ball and a result logs no ball.
         const balls = (data.Balls ?? []).map(([name]) => String(name ?? '').trim()).filter(Boolean);
-        const ball = balls.find((name, at) => String(data.Balls[at]?.[1] ?? '').trim() === 'In play') ?? '';
-        const ballRows = (pick) => ({ Balls: balls.map((name) => [name, name === pick ? 'In play' : '']) });
-        // After a reshuffle or a win a picked ball changes to the next one for the new court. A random ball stays random.
-        const nextFor = (lineup, history) => (ball ? ballRows(nextBall(balls, history, lineup.sides.flat(), ball)) : {});
+        const statusOf = (at) => String(data.Balls[at]?.[1] ?? '').trim();
+        const ballAt = balls.findIndex((_, at) => ['In play', 'Cycle'].includes(statusOf(at)));
+        const ball = balls[ballAt] ?? '';
+        const cycling = ball !== '' && statusOf(ballAt) === 'Cycle';
+        const ballRows = (pick, status) => ({ Balls: balls.map((name) => [name, name === pick ? status : '']) });
+        // The next ball for a court, in Cycle. See `nextBall`.
+        const cycleTo = (court, history) => ballRows(nextBall(balls, history, court, ball), 'Cycle');
+        const nextFor = (lineup, history) => (cycling ? cycleTo(lineup.sides.flat(), history) : {});
 
         const save = async (set) => {
           // Every control shows without a script, and a change then says why it cannot be saved.
@@ -1037,12 +1044,20 @@
           const lineup = plan(here, history, { day: today });
           setLineup(lineup, resting, { Matches, ...nextFor(lineup, history) });
         };
-        const pickBall = (name) => name !== ball && save(ballRows(name));
-        // The ball button shows the ball in play, or a pile of balls when it is random, and opens the list of balls.
+        const mode = cycling ? 'Cycle' : ball || 'Random';
+        const pickBall = (choice) => {
+          if (choice === mode) return;
+          if (choice === 'Cycle') save(cycleTo(sides.flat(), dayMatches));
+          else save(ballRows(choice === 'Random' ? '' : choice, 'In play'));
+        };
+        // The ball button shows the ball in play, or a pile of balls when it is random, and opens the balls by name, then
+        // Cycle and Random. The menu is as tall as its rows, so it does not scroll.
         const ballButton = (props) => html`<${IconButton} label="Ball" icon=${ball ? ballIcon(ball) : fa('ball-pile')} variant="primary" ...${props} />`;
+        const choice = (label, icon) => ({ label, icon, endContent: label === mode && fa('check'), onClick: () => pickBall(label) });
         const ballItems = [
-          ...balls.map((name) => ({ label: name, icon: ballIcon(name), endContent: name === ball && fa('check'), onClick: () => pickBall(name) })),
-          { label: 'Random', icon: fa('ball-pile'), endContent: !ball && fa('check'), onClick: () => pickBall('') },
+          ...[...balls].sort((a, b) => a.localeCompare(b)).map((name) => choice(name, ballIcon(name))),
+          choice('Cycle', fa('arrows-rotate')),
+          choice('Random', fa('ball-pile')),
         ];
         const setWinner = (m, i) => save({ Matches: data.Matches.map((row, at) => (at === m.row ? row.toSpliced(5, 1, `Side ${i + 1}`) : row)) });
         const remove = (m, description) =>
@@ -1075,7 +1090,7 @@
               <${HStack} gap=${1} vAlign="center" hAlign="between">
                 ${button('Dinner tonight', 'utensils', { variant: 'secondary', onClick: () => setMeal(true) })}
                 <${HStack} gap=${1}>
-                  ${canEdit && balls.length > 0 && tip(`Ball: ${ball || 'Random'}. Tap to change.`, html`<${DropdownMenu} renderTrigger=${ballButton} items=${ballItems} menuWidth=${170} alignment="end" />`)}
+                  ${canEdit && balls.length > 0 && tip(`Ball: ${cycling ? `${ball}, cycling` : mode}. Tap to change.`, html`<${DropdownMenu} renderTrigger=${ballButton} items=${ballItems} menuWidth=${170} menuMaxHeight=${44 * ballItems.length + 16} alignment="end" />`)}
                   ${canEdit && button('Reshuffle teams', 'shuffle', { isDisabled: here.length < 4, onClick: reshuffle })}
                   ${button(canEdit ? 'Switch to read only' : 'Allow changes', 'eye', { onClick: toggleLock })}
                 <//>
