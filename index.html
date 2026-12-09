@@ -1041,9 +1041,9 @@
         };
         const pickBall = (choice) =>
           choice !== mode && save(choice === 'Cycle' ? cycle(sides.flat(), dayMatches) : setBall(choice, 'Fixed'));
-        // The ball button shows the ball in play, or a rainbow in Rainbow, and opens the balls by name, then
+        // The ball button is a pile of balls, since the court shows the ball in play. It opens the balls by name, then
         // Cycle and Rainbow. The menu is as tall as its rows, so it does not scroll.
-        const ballButton = (props) => html`<${IconButton} label="Ball" icon=${ball ? ballIcon(ball) : fa('rainbow')} variant="primary" ...${props} />`;
+        const ballButton = (props) => html`<${IconButton} label="Ball" icon=${fa('ball-pile')} variant="primary" ...${props} />`;
         const choice = (label, icon) => ({ label, icon, endContent: label === mode && fa('check'), onClick: () => pickBall(label) });
         const ballItems = [
           ...[...balls].sort((a, b) => a.localeCompare(b)).map((name) => choice(name, ballIcon(name))),
