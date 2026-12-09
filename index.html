@@ -1054,8 +1054,8 @@
         });
         const ballItems = [
           ...[...balls].sort((a, b) => a.localeCompare(b)).map((name) => choice(name, ballIcon(name))),
-          choice('Cycle', fa('arrows-rotate'), 'A new ball after every reshuffle and win: the one the players on court have played with least today'),
-          choice('Rainbow', fa('rainbow'), 'The court ball changes color all the time, and a win records no ball'),
+          choice('Cycle', fa('arrows-rotate'), 'A new ball after every new game - the one the players on court have played with least today'),
+          choice('Rainbow', fa('rainbow'), 'The court ball changes color all the time, and a win records no particular ball'),
         ];
         const setWinner = (m, i) => save({ Matches: data.Matches.map((row, at) => (at === m.row ? row.toSpliced(5, 1, `Side ${i + 1}`) : row)) });
         const remove = (m, description) =>
