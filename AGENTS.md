@@ -42,7 +42,7 @@ npm run site  # writes _site/index.html with the commit hash filled in, plus the
 
 <https://docs.google.com/spreadsheets/d/109RhqZoesws9rdQiX4wP1U4RWSdd_4pGlFx_hef0e7s>
 
-Every tab has one header row. The page reads cells by position, not by header name, except that it knows a tab by its first header: `Players`, `Date`, `Game`, `Name`.
+Every tab has one header row. The page finds each column by its header name, ignoring case and spaces around it, never by position, so columns can be moved and new ones added anywhere. The headers it reads are in `COLUMNS` at the top of the rules block, and the Columns below list them. A missing one reads as empty and the banner names it. The page writes `Players` and `Matches` by header too, and keeps every other cell of a row as it is.
 
 The page checks the sheet each time it loads it and says what is wrong in a red banner. With no answer from Google it says the sheet could not be loaded. A missing tab, no players, or no points on `Scoring` stops the page, with the tab named. A `Matches` row it cannot read (a bad date, fewer than two sides, or no winner) is left out, and the banner lists the row numbers above the rest of the page.
 
@@ -54,11 +54,11 @@ The page checks the sheet each time it loads it and says what is wrong in a red 
 | `Balls` | Balls | The balls the group has, one name each, such as `Purple`. `Red + Black` is a ball half red and half black. Edited by hand. When this tab cannot be read or lists no balls, `parseBalls` logs the error and uses its own list: Red, Purple, Green, Blue, Red + Black, Blue + Black, Pink. The ball button shows either way. |
 | `Restaurants` | Name, Cuisine, Haters, Place ID | Haters is the players who do not like the place, joined with commas, such as `Doug, Nate`. The row order is the dinner rotation. Place ID is the Google place ID, such as `ChIJS1qUXZf7wokRdCYLUdtVZN4`, and the name links to that place on Google Maps. With an address or nothing there, the link searches Google Maps for the name. Edited by hand. |
 
-The app replaces all rows of a tab when it writes one, as text. A row with an empty first cell is dropped.
+The app replaces all rows of a tab when it writes one, as text. A row with every cell empty is dropped.
 
 ### The script
 
-`apps-script/Code.gs` answers a GET with the rows of every tab in the sheet, by tab name, and a `rev` that names that content. A new tab reaches the page with no change to the script, so the script needs deploying again only when its own code changes. A POST of `{ rev, set: { Players, Matches } }` replaces those tabs only when `rev` is still current. Otherwise it writes nothing and answers `stale: true`, and the page reloads and asks the person to try again. That is the whole protection against two phones writing at once. The `@OnlyCurrentDoc` comment makes the script ask Google for this sheet only, so keep it.
+`apps-script/Code.gs` answers a GET with the rows of every tab in the sheet, by tab name, each tab's header row in `heads`, and a `rev` that names that content. A script deployed before it sent `heads` sends none, and the page then reads the columns in the order of `COLUMNS`. A new tab or column reaches the page with no change to the script, so the script needs deploying again only when its own code changes. A POST of `{ rev, set: { Players, Matches } }` replaces those tabs only when `rev` is still current. Otherwise it writes nothing and answers `stale: true`, and the page reloads and asks the person to try again. That is the whole protection against two phones writing at once. The `@OnlyCurrentDoc` comment makes the script ask Google for this sheet only, so keep it.
 
 To install or update it: open the sheet, then Extensions > Apps Script, replace `Code.gs` with the file, then Deploy > New deployment > Web app, with Execute as: Me and Who has access: Anyone. Put the `/exec` URL in `API_URL` in `index.html`. For a later change use Deploy > Manage deployments > Edit > Version: New version, which keeps the URL.
 

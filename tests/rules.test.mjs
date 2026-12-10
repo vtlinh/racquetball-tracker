@@ -275,6 +275,20 @@ test('each tab is read into clean values, with a default for every missing cell'
   assert.deepEqual(parseBalls([[' Red '], ['Red + Black'], ['']]), ['Red', 'Red + Black']);
 });
 
+test('a column is found by its header wherever it is, and a missing one reads as empty', () => {
+  // The sheet on 2026-12-10, with Cocktails added before Haters.
+  const head = ['Name', 'Cuisine', 'Cocktails', ' haters ', 'Place ID', ''];
+  assert.deepEqual(parsePlaces([['ReBar Kitchen', 'Sports Bar', 'Yes', 'Nate', 'abc', '']], head), [
+    { name: 'ReBar Kitchen', cuisine: 'Sports Bar', haters: ['Nate'], where: 'abc' },
+  ]);
+  assert.deepEqual(parsePlaces([['Lulu', 'Turkish']], ['Cuisine', 'Name']), [{ name: 'Turkish', cuisine: 'Lulu', haters: [], where: '' }]);
+  assert.deepEqual(parseBalls([['Red', 'Yes'], ['Pink', '']], ['Balls', 'In Play']), ['Red', 'Pink']);
+  assert.deepEqual(parsePlayers([['Side 1', 'Doug']], ['Status', 'Players']), [{ name: 'Doug', status: 'Side 1' }]);
+  const [match] = parseMatches([['Side 2', 'Leo', 'Nate', '2026-11-18', '20:09']], ['Winner', 'Side 1', 'Side 2', 'Date', 'Time']);
+  assert.deepEqual([match.date, match.sides, match.win, match.ball], ['2026-11-18', [['Leo'], ['Nate']], 1, '']);
+  assert.deepEqual(pointTable([['4', 'Triples']], ['Winner', 'Game']), { Triples: 4 });
+});
+
 test('the group\'s balls stand in when the Balls tab is missing or empty', (t) => {
   t.mock.method(console, 'error', () => {});
   assert.equal(parseBalls(undefined).length, 7);
