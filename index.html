@@ -350,7 +350,7 @@
       };
       // The web app URL of apps-script/Code.gs, deployed on the sheet. Without one the page reads the public sheet and
       // cannot save a change. `?api=<url>` uses another script, and `?api=` none.
-      const API_URL = 'https://script.google.com/macros/s/AKfycbzPTfdX2-UT3HASicjBHaSVh5C3le50xshKmHbgS8YmRBZqZAU8jEILfY2FQLPPne_JIQ/exec';
+      const API_URL = 'https://script.google.com/macros/s/AKfycbwq6QOk-F4Cn1qapiqClxm1sOBKmw4ZDZi9WlcHpXFjxBq-c6iOQjGzigazEJLyDif3JA/exec';
       const API = new URLSearchParams(location.search).get('api') ?? API_URL;
       // Google answers for a tab that does not exist with the first tab, so a tab counts only when it has its first column.
       const tab = async (name) => (([head = [], ...rows]) => (columnOf(head, COLUMNS[name][0]) >= 0 ? { head, rows } : undefined))(await csv(name));
