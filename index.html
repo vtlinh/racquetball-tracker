@@ -68,7 +68,7 @@
         Players: ['Players', 'Status'],
         Matches: ['Date', 'Time', 'Side 1', 'Side 2', 'Side 3', 'Winner', 'Ball'],
         Scoring: ['Game', 'Winner'],
-        Restaurants: ['Name', 'Cuisine', 'Haters', 'Place ID'],
+        Restaurants: ['Name', 'Cuisine', 'Haters', 'Place ID', 'Cocktails'],
         Balls: ['Balls'],
       };
       /** Where the column headed `name` is in the header row `head`, ignoring case and spaces, or -1. */
@@ -103,9 +103,9 @@
       const pointTable = (rows, head = COLUMNS.Scoring) =>
         Object.fromEntries(cells(rows, head, COLUMNS.Scoring).map(([game, points]) => [game, Number(points)]).filter(([game, points]) => game && Number.isFinite(points)));
 
-      /** Restaurants tab rows (Name, Cuisine, Haters, Place ID) as places. `haters` is a list of names. */
+      /** Restaurants tab rows (Name, Cuisine, Haters, Place ID, Cocktails) as places. `haters` is a list of names, and `cocktails` is true for `Yes`. */
       const parsePlaces = (rows, head = COLUMNS.Restaurants) =>
-        cells(rows, head, COLUMNS.Restaurants).filter(([name]) => name).map(([name, cuisine, haters, where]) => ({ name, cuisine, haters: namesIn(haters, /[,;]/), where }));
+        cells(rows, head, COLUMNS.Restaurants).filter(([name]) => name).map(([name, cuisine, haters, where, cocktails]) => ({ name, cuisine, haters: namesIn(haters, /[,;]/), where, cocktails: /^(yes|y|true|x)$/i.test(cocktails) }));
 
       /** Balls tab rows as ball names, or the group's balls when the tab is missing, unreadable, or empty. */
       const parseBalls = (rows, head = COLUMNS.Balls) => {
@@ -757,6 +757,7 @@
               <${VStack} gap=${0}>
                 <${Text} maxLines=${1} hasTruncateTooltip=${false}>
                   <${Text} weight="bold" color=${isOut ? 'secondary' : 'primary'}>${place.name}<//>
+                  ${place.cocktails && html`<${Text} color="secondary"> ${fa('martini-glass-citrus', 'duotone fa-regular')}<//>`}
                   ${place.cuisine && html`<${Text} size="sm" color="secondary">${` (${place.cuisine})`}<//>`}
                 <//>
                 <${HStack} gap=${1} vAlign="center">
