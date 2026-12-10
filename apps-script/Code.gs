@@ -6,9 +6,10 @@
  * in API_URL in index.html. After a later change to this file, use Deploy > Manage deployments >
  * Edit > Version: New version, so the URL stays the same.
  *
- * GET   { rev, Players: [[...]], Matches: [[...]], ... } with every tab of the sheet, by its name.
- *       Each tab's rows under its header, as the text the cells show. `rev` names that content.
- *       A new tab is sent as soon as it is added, with no change to this file.
+ * GET   { rev, heads: { Players: [...], ... }, Players: [[...]], Matches: [[...]], ... } with every tab of
+ *       the sheet, by its name. `heads` has each tab's header row, and the tab has its rows under it, as
+ *       the text the cells show. The page finds a column by its header, so columns can move. `rev` names
+ *       that content. A new tab or column is sent as soon as it is added, with no change to this file.
  * POST  { rev, set: { Players: [[...]], Matches: [[...]] } } replaces the rows of those tabs and
  *       answers like GET. When the sheet no longer matches `rev`, because another phone or a
  *       person changed it first, nothing is written and the answer has `stale: true`.
@@ -47,12 +48,13 @@ function tab_(name) {
   return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
 }
 
-/** Every tab's rows under the header. A row with an empty first cell is skipped. */
+/** Every tab's header row, and its rows under the header. A row with every cell empty is skipped. */
 function read_() {
-  const data = {};
+  const data = { heads: {} };
   SpreadsheetApp.getActiveSpreadsheet().getSheets().forEach((tab) => {
-    const rows = tab.getDataRange().getDisplayValues().slice(1);
-    data[tab.getName()] = rows.filter((row) => row[0].trim());
+    const [head, ...rows] = tab.getDataRange().getDisplayValues();
+    data.heads[tab.getName()] = head;
+    data[tab.getName()] = rows.filter((row) => row.some((cell) => cell.trim()));
   });
   data.rev = Utilities.base64Encode(
     Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(data)),

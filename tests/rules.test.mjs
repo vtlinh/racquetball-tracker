@@ -269,10 +269,24 @@ test('then the ball played least today, and a tie after that is random', () => {
 test('each tab is read into clean values, with a default for every missing cell', () => {
   assert.deepEqual(parsePlayers([[' Doug ', 'Bench'], ['Leo'], ['', 'Rest']]), [{ name: 'Doug', status: 'Bench' }, { name: 'Leo', status: '' }]);
   assert.deepEqual(parsePlaces([['ReBar', 'Bar', ' Nate,Doug ', 'abc'], ['Lulu']]), [
-    { name: 'ReBar', cuisine: 'Bar', haters: ['Nate', 'Doug'], where: 'abc' },
-    { name: 'Lulu', cuisine: '', haters: [], where: '' },
+    { name: 'ReBar', cuisine: 'Bar', haters: ['Nate', 'Doug'], where: 'abc', cocktails: false },
+    { name: 'Lulu', cuisine: '', haters: [], where: '', cocktails: false },
   ]);
   assert.deepEqual(parseBalls([[' Red '], ['Red + Black'], ['']]), ['Red', 'Red + Black']);
+});
+
+test('a column is found by its header wherever it is, and a missing one reads as empty', () => {
+  // The sheet on 2026-12-10, with Cocktails added before Haters.
+  const head = ['Name', 'Cuisine', 'Cocktails', ' haters ', 'Place ID', ''];
+  assert.deepEqual(parsePlaces([['ReBar Kitchen', 'Sports Bar', 'Yes', 'Nate', 'abc', '']], head), [
+    { name: 'ReBar Kitchen', cuisine: 'Sports Bar', haters: ['Nate'], where: 'abc', cocktails: true },
+  ]);
+  assert.deepEqual(parsePlaces([['Lulu', 'Turkish']], ['Cuisine', 'Name']), [{ name: 'Turkish', cuisine: 'Lulu', haters: [], where: '', cocktails: false }]);
+  assert.deepEqual(parseBalls([['Red', 'Yes'], ['Pink', '']], ['Balls', 'In Play']), ['Red', 'Pink']);
+  assert.deepEqual(parsePlayers([['Side 1', 'Doug']], ['Status', 'Players']), [{ name: 'Doug', status: 'Side 1' }]);
+  const [match] = parseMatches([['Side 2', 'Leo', 'Nate', '2026-11-18', '20:09']], ['Winner', 'Side 1', 'Side 2', 'Date', 'Time']);
+  assert.deepEqual([match.date, match.sides, match.win, match.ball], ['2026-11-18', [['Leo'], ['Nate']], 1, '']);
+  assert.deepEqual(pointTable([['4', 'Triples']], ['Winner', 'Game']), { Triples: 4 });
 });
 
 test('the group\'s balls stand in when the Balls tab is missing or empty', (t) => {

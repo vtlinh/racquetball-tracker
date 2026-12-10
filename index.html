@@ -62,21 +62,37 @@
       // ---- The sheet ----
       // Each tab is read once, here, into clean values with their defaults. Nothing after this guards a cell.
 
-      /** A tab's rows as text: every row `width` cells wide, and every cell a trimmed string. */
-      const cells = (rows, width) => rows.map((row) => Array.from({ length: width }, (_, i) => String(row[i] ?? '').trim()));
+      // The columns read from each tab, found by their header, so a column can be moved or one added anywhere.
+      // This order is only used for a sheet sent without its headers, by a script deployed before they were sent.
+      const COLUMNS = {
+        Players: ['Players', 'Status'],
+        Matches: ['Date', 'Time', 'Side 1', 'Side 2', 'Side 3', 'Winner', 'Ball'],
+        Scoring: ['Game', 'Winner'],
+        Restaurants: ['Name', 'Cuisine', 'Haters', 'Place ID', 'Cocktails'],
+        Balls: ['Balls'],
+      };
+      /** Where the column headed `name` is in the header row `head`, ignoring case and spaces, or -1. */
+      const columnOf = (head, name) => head.findIndex((cell) => String(cell).trim().toLowerCase() === name.toLowerCase());
+      /** A tab's rows as text: each row is its cells under the headers `names`, in that order, trimmed, and '' for a missing one. */
+      const cells = (rows, head, names) => {
+        const at = names.map((name) => columnOf(head, name));
+        return rows.map((row) => at.map((i) => String(row[i] ?? '').trim()));
+      };
       /** The names in a cell, split at `by`: `Nate+Rick` or `Doug, Nate`. */
       const namesIn = (cell, by) => cell.split(by).map((name) => name.trim()).filter(Boolean);
 
+      // Each parser takes a tab's rows under its header row `head`.
+
       /** Players tab rows (Players, Status) as `{ name, status }`. */
-      const parsePlayers = (rows) => cells(rows, 2).filter(([name]) => name).map(([name, status]) => ({ name, status }));
+      const parsePlayers = (rows, head = COLUMNS.Players) => cells(rows, head, COLUMNS.Players).filter(([name]) => name).map(([name, status]) => ({ name, status }));
 
       /**
        * Matches tab rows (Date, Time, Side 1, Side 2, Side 3, Winner, Ball) as matches. Players on a side
        * are joined with `+` and the winner is `Side 1`, `Side 2` or `Side 3`. The ball is empty when it was
        * not picked. A row that is not a full result is skipped. `row` is the match's position in the tab.
        */
-      const parseMatches = (rows) =>
-        cells(rows, 7).flatMap(([date, time, s1, s2, s3, winner, ball], row) => {
+      const parseMatches = (rows, head = COLUMNS.Matches) =>
+        cells(rows, head, COLUMNS.Matches).flatMap(([date, time, s1, s2, s3, winner, ball], row) => {
           const sides = [s1, s2, s3].map((side) => namesIn(side, '+')).filter((side) => side.length);
           const win = Number(/^side\s*(\d)$/i.exec(winner)?.[1]) - 1;
           const ok = /^\d{4}-\d{2}-\d{2}$/.test(date) && sides.length >= 2 && sides[win];
@@ -84,17 +100,17 @@
         });
 
       /** Scoring tab rows (Game, Winner) as the points each winning player gets: { Triples: 4, ... }. */
-      const pointTable = (rows) =>
-        Object.fromEntries(cells(rows, 2).map(([game, points]) => [game, Number(points)]).filter(([game, points]) => game && Number.isFinite(points)));
+      const pointTable = (rows, head = COLUMNS.Scoring) =>
+        Object.fromEntries(cells(rows, head, COLUMNS.Scoring).map(([game, points]) => [game, Number(points)]).filter(([game, points]) => game && Number.isFinite(points)));
 
-      /** Restaurants tab rows (Name, Cuisine, Haters, Place ID) as places. `haters` is a list of names. */
-      const parsePlaces = (rows) =>
-        cells(rows, 4).filter(([name]) => name).map(([name, cuisine, haters, where]) => ({ name, cuisine, haters: namesIn(haters, /[,;]/), where }));
+      /** Restaurants tab rows (Name, Cuisine, Haters, Place ID, Cocktails) as places. `haters` is a list of names, and `cocktails` is true for `Yes`. */
+      const parsePlaces = (rows, head = COLUMNS.Restaurants) =>
+        cells(rows, head, COLUMNS.Restaurants).filter(([name]) => name).map(([name, cuisine, haters, where, cocktails]) => ({ name, cuisine, haters: namesIn(haters, /[,;]/), where, cocktails: /^(yes|y|true|x)$/i.test(cocktails) }));
 
       /** Balls tab rows as ball names, or the group's balls when the tab is missing, unreadable, or empty. */
-      const parseBalls = (rows) => {
+      const parseBalls = (rows, head = COLUMNS.Balls) => {
         try {
-          const balls = cells(rows, 1).flat().filter(Boolean);
+          const balls = cells(rows, head, COLUMNS.Balls).flat().filter(Boolean);
           if (!balls.length) throw new Error('The Balls tab is empty');
           return balls;
         } catch (error) {
@@ -308,8 +324,7 @@
       const CHAT = 'https://chat.whatsapp.com/LLQeN7L62D4LTUNJvBnMga?mode=gi_t';
       const COMMIT = '__GIT_SHA__'; // `npm run site` writes the commit here.
       const ZONE = 'America/New_York';
-      const HEADS = { Players: 'Players', Matches: 'Date', Scoring: 'Game', Restaurants: 'Name', Balls: 'Balls' }; // Each tab and its first header.
-      const TABS = without(Object.keys(HEADS), 'Balls'); // The tabs the page cannot do without. Without balls, parseBalls gives the group's own.
+      const TABS = without(Object.keys(COLUMNS), 'Balls'); // The tabs the page cannot do without. Without balls, parseBalls gives the group's own.
       const GOLD = '#f2b10c'; // The trophy.
       // What a player can be today, and the color of their box.
       const STATES = { Playing: 'blue', Watching: 'purple', Resting: 'orange', Absent: 'gray' };
@@ -335,22 +350,33 @@
       // cannot save a change. `?api=<url>` uses another script, and `?api=` none.
       const API_URL = 'https://script.google.com/macros/s/AKfycbzPTfdX2-UT3HASicjBHaSVh5C3le50xshKmHbgS8YmRBZqZAU8jEILfY2FQLPPne_JIQ/exec';
       const API = new URLSearchParams(location.search).get('api') ?? API_URL;
-      // Google answers for a tab that does not exist with the first tab, so a tab counts only when its first header matches.
-      const tab = async (name) => (([head, ...rows]) => (head?.[0] === HEADS[name] ? rows : undefined))(await csv(name));
+      // Google answers for a tab that does not exist with the first tab, so a tab counts only when it has its first column.
+      const tab = async (name) => (([head = [], ...rows]) => (columnOf(head, COLUMNS[name][0]) >= 0 ? { head, rows } : undefined))(await csv(name));
+      /** The sheet as the script sends it: `{ rev, heads: { Players: [...] }, Players: [[...]], ... }`, each tab's rows under its header row. */
       const load = async () => {
         if (API) {
           return (await fetch(API)).json();
         }
-        return Object.fromEntries(await Promise.all(Object.keys(HEADS).map(async (name) => [name, await tab(name)])));
+        const tabs = (await Promise.all(Object.keys(COLUMNS).map(async (name) => [name, await tab(name)]))).filter(([, found]) => found);
+        return { heads: Object.fromEntries(tabs.map(([name, found]) => [name, found.head])), ...Object.fromEntries(tabs.map(([name, found]) => [name, found.rows])) };
+      };
+      /** Each tab's header row. A script deployed before it sent them sends none, and then the columns are in their old order. */
+      const headsOf = (data) => ({ ...COLUMNS, ...data.heads });
+      /** `row` laid out under the header row `head`, with the cells under the headers named in `values` set. Every other cell stays. */
+      const put = (head, row, values) => {
+        const set = Object.fromEntries(Object.entries(values).map(([name, value]) => [columnOf(head, name), value]));
+        return Array.from({ length: Math.max(head.length, row.length) }, (_, i) => (i in set ? set[i] : (row[i] ?? '')));
       };
 
       /** What is wrong with the loaded sheet, as sentences. A missing tab or an empty one stops the page; a bad row does not. */
       const faults = (data) => {
         const missing = TABS.filter((tab) => !Array.isArray(data?.[tab]));
         if (missing.length) return { stop: true, list: missing.map((tab) => `The ${tab} tab is missing.`) };
-        const bad = data.Matches.flatMap((row, at) => (parseMatches([row]).length ? [] : [at + 2]));
-        const empty = [!parsePlayers(data.Players).length && 'The Players tab has no players.', !Object.keys(pointTable(data.Scoring)).length && 'The Scoring tab has no points.'].filter(Boolean);
-        return { stop: empty.length > 0, list: [...empty, ...(bad.length ? [`The Matches tab has rows the page cannot read and leaves out: ${bad.join(', ')}.`] : [])] };
+        const heads = headsOf(data);
+        const columns = TABS.flatMap((tab) => COLUMNS[tab].filter((name) => columnOf(heads[tab], name) < 0).map((name) => `The ${tab} tab has no ${name} column.`));
+        const bad = data.Matches.flatMap((row, at) => (parseMatches([row], heads.Matches).length ? [] : [at + 2]));
+        const empty = [!parsePlayers(data.Players, heads.Players).length && 'The Players tab has no players.', !Object.keys(pointTable(data.Scoring, heads.Scoring)).length && 'The Scoring tab has no points.'].filter(Boolean);
+        return { stop: empty.length > 0, list: [...columns, ...empty, ...(bad.length ? [`The Matches tab has rows the page cannot read and leaves out: ${bad.join(', ')}.`] : [])] };
       };
       const NO_SCRIPT = 'This page has no script to write to the sheet, so changes cannot be saved.';
 
@@ -731,6 +757,7 @@
               <${VStack} gap=${0}>
                 <${Text} maxLines=${1} hasTruncateTooltip=${false}>
                   <${Text} weight="bold" color=${isOut ? 'secondary' : 'primary'}>${place.name}<//>
+                  ${place.cocktails && html`<${Text} color="secondary"> ${fa('martini-glass-citrus', 'duotone fa-regular')}<//>`}
                   ${place.cuisine && html`<${Text} size="sm" color="secondary">${` (${place.cuisine})`}<//>`}
                 <//>
                 <${HStack} gap=${1} vAlign="center">
@@ -1007,10 +1034,11 @@
         const fault = wrong.list.length > 0 && html`<${Banner} status="error" icon=${fa('triangle-exclamation')} title="The sheet is not as expected" description=${wrong.list.join(' ')} />`;
         if (wrong.stop) return fault;
         const canEdit = !locked;
-        const matches = parseMatches(data.Matches);
-        const table = pointTable(data.Scoring);
-        const places = parsePlaces(data.Restaurants);
-        const players = parsePlayers(data.Players);
+        const heads = headsOf(data);
+        const matches = parseMatches(data.Matches, heads.Matches);
+        const table = pointTable(data.Scoring, heads.Scoring);
+        const places = parsePlaces(data.Restaurants, heads.Restaurants);
+        const players = parsePlayers(data.Players, heads.Players);
         const roster = players.map((player) => player.name);
         // A status stays until someone changes it, so a new day starts with the last lineup.
         const having = (status) => players.filter((player) => player.status === status).map((player) => player.name);
@@ -1028,7 +1056,7 @@
         const attendance = [...earlier.map((d) => playersIn(byDate[d])), around.length ? around : playersIn(dayMatches)];
         // The balls on the Balls tab, and the one in play on this phone. A picked ball stays. In Cycle the ball changes at
         // every reshuffle and win. In Rainbow there is none: the court runs through every ball and a win logs no ball.
-        const balls = parseBalls(data.Balls);
+        const balls = parseBalls(data.Balls, heads.Balls);
         const ball = balls.includes(pick.ball) ? pick.ball : '';
         const mode = !ball ? 'Rainbow' : pick.cycle ? 'Cycle' : ball;
         const cycle = (court, history) => remember({ ball: nextBall(balls, history, court, ball), cycle: true });
@@ -1054,7 +1082,8 @@
         const setLineup = ({ sides, bench }, rest = resting, more) => {
           const side = (name) => sides.findIndex((s) => s.includes(name));
           const status = (name) => (side(name) >= 0 ? `Side ${side(name) + 1}` : bench.includes(name) ? 'Bench' : rest.includes(name) ? 'Rest' : '');
-          save({ ...more, Players: roster.map((name) => [name, status(name)]) });
+          const named = columnOf(heads.Players, 'Players');
+          save({ ...more, Players: data.Players.map((row) => put(heads.Players, row, { Status: status(String(row[named] ?? '').trim()) })) });
         };
         // A change while a game is on keeps the court as it stands wherever it can. See `plan`.
         const arrange = (playing, options, rest) => setLineup(plan(playing, dayMatches, { sides, day: today, ...options }), rest);
@@ -1075,9 +1104,11 @@
           nextFor(lineup, dayMatches);
         };
         const win = (i) => {
-          const row = [today, now.toFormat('HH:mm'), ...[0, 1, 2].map((n) => (sides[n] ?? []).join('+')), `Side ${i + 1}`, ball];
-          const Matches = data.Matches.toSpliced(findLastIndex(data.Matches, (r) => r[0] <= today) + 1, 0, row);
-          const history = parseMatches(Matches).filter((m) => m.date === today);
+          const side = (n) => (sides[n] ?? []).join('+');
+          const row = put(heads.Matches, [], { Date: today, Time: now.toFormat('HH:mm'), 'Side 1': side(0), 'Side 2': side(1), 'Side 3': side(2), Winner: `Side ${i + 1}`, Ball: ball });
+          const dated = columnOf(heads.Matches, 'Date');
+          const Matches = data.Matches.toSpliced(findLastIndex(data.Matches, (r) => r[dated] <= today) + 1, 0, row);
+          const history = parseMatches(Matches, heads.Matches).filter((m) => m.date === today);
           const lineup = plan(here, history, { day: today });
           setLineup(lineup, resting, { Matches });
           nextFor(lineup, history);
@@ -1103,7 +1134,7 @@
           choice('Cycle', fa('arrows-rotate'), 'A new ball after every new game - the one the players on court have played with least today'),
           choice('Rainbow', fa('rainbow'), 'The court ball changes color all the time, and a win records no particular ball'),
         ];
-        const setWinner = (m, i) => save({ Matches: data.Matches.map((row, at) => (at === m.row ? row.toSpliced(5, 1, `Side ${i + 1}`) : row)) });
+        const setWinner = (m, i) => save({ Matches: data.Matches.map((row, at) => (at === m.row ? put(heads.Matches, row, { Winner: `Side ${i + 1}` }) : row)) });
         const remove = (m, description) =>
           setAsk({ title: 'Delete This Result?', description, actionLabel: 'Delete', actionVariant: 'destructive', onAction: () => save({ Matches: data.Matches.filter((_, at) => at !== m.row) }) });
         const lock = (next) => (localStorage.setItem('locked', next ? '1' : '0'), setLocked(next));
