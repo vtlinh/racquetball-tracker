@@ -42,6 +42,7 @@
           "motion/react": "https://esm.sh/motion@14.14.0/react?external=react,react-dom",
           "lodash-es": "https://esm.sh/lodash-es@4.18.1",
           "papaparse": "https://esm.sh/papaparse@5.7.1",
+          "pulltorefreshjs": "https://esm.sh/pulltorefreshjs@0.1.22",
           "@astryxdesign/core/": "https://esm.sh/*@astryxdesign/core@0.7.17/",
           "@astryxdesign/theme-neutral/": "https://esm.sh/*@astryxdesign/theme-neutral@0.7.17/",
           "@stylexjs/stylex": "https://esm.sh/@stylexjs/stylex@0.19.2",
@@ -288,6 +289,7 @@
       import { createRoot } from 'react-dom/client';
       import htm from 'htm';
       import useSWR from 'swr';
+      import PullToRefresh from 'pulltorefreshjs';
       import Papa from 'papaparse';
       import { DateTime } from 'luxon';
       import { motion, useReducedMotion } from 'motion/react';
@@ -373,10 +375,12 @@
         const missing = TABS.filter((tab) => !Array.isArray(data?.[tab]));
         if (missing.length) return { stop: true, list: missing.map((tab) => `The ${tab} tab is missing.`) };
         const heads = headsOf(data);
+        // A script deployed before it sent header rows: the columns are read in their old order, which can be wrong.
+        const old = data.heads ? [] : ['The sheet\'s script is out of date, so columns are read in their old order. Deploy apps-script/Code.gs again.'];
         const columns = TABS.flatMap((tab) => COLUMNS[tab].filter((name) => columnOf(heads[tab], name) < 0).map((name) => `The ${tab} tab has no ${name} column.`));
         const bad = data.Matches.flatMap((row, at) => (parseMatches([row], heads.Matches).length ? [] : [at + 2]));
         const empty = [!parsePlayers(data.Players, heads.Players).length && 'The Players tab has no players.', !Object.keys(pointTable(data.Scoring, heads.Scoring)).length && 'The Scoring tab has no points.'].filter(Boolean);
-        return { stop: empty.length > 0, list: [...columns, ...empty, ...(bad.length ? [`The Matches tab has rows the page cannot read and leaves out: ${bad.join(', ')}.`] : [])] };
+        return { stop: empty.length > 0, list: [...old, ...columns, ...empty, ...(bad.length ? [`The Matches tab has rows the page cannot read and leaves out: ${bad.join(', ')}.`] : [])] };
       };
       const NO_SCRIPT = 'This page has no script to write to the sheet, so changes cannot be saved.';
 
@@ -403,6 +407,7 @@
           const res = await (await fetch(API, { method: 'POST', body })).json();
           sync.rev = res.rev;
           if (res.stale) throw new Error(STALE);
+          if (res.error) throw new Error(res.error);
         });
         sync.queue = sent.catch(() => {});
         return sent;
@@ -1021,6 +1026,13 @@
             sync.rev = fresh.rev;
           },
         });
+        // Pulling down at the top loads the sheet again. A browser tab already does it by reloading the page,
+        // so this is only for the installed app, which has no browser bar and no pull of its own.
+        useEffect(() => {
+          if (!matchMedia('(display-mode: standalone)').matches) return;
+          const pull = PullToRefresh.init({ mainElement: 'body', onRefresh: () => mutate() });
+          return () => pull.destroy();
+        }, [mutate]);
         if (!data) {
           return error
             ? html`<${Banner} status="error" title="Could not load the sheet" description="Check the connection and reload." />`
@@ -1139,16 +1151,6 @@
           setAsk({ title: 'Delete This Result?', description, actionLabel: 'Delete', actionVariant: 'destructive', onAction: () => save({ Matches: data.Matches.filter((_, at) => at !== m.row) }) });
         const lock = (next) => (localStorage.setItem('locked', next ? '1' : '0'), setLocked(next));
         const toggleLock = () => (locked ? setAsk({ title: 'Exit Read-Only Mode?', actionLabel: 'Yes', onAction: () => lock(false) }) : lock(true));
-        const reload = () =>
-          mutate()
-            .then(() => toast({ body: 'Reloaded the sheet.', type: 'success', isAutoHide: true }))
-            .catch(() => toast({ body: 'Could not reload the sheet. Check the connection.', type: 'error', isAutoHide: true }));
-        // The sheet button is gray like the other links, and opens a menu: load the sheet again now, or open it.
-        const sheetButton = (props) => html`<${IconButton} label="Google Sheet" icon=${fa('table')} variant="secondary" ...${props} />`;
-        const sheetItems = [
-          { label: 'Reload', icon: fa('arrows-rotate'), onClick: reload },
-          { label: 'Open', icon: fa('arrow-up-right-from-square'), href: SHEET, target: '_blank', rel: 'noopener' },
-        ];
 
         return html`
           <${Center} axis="horizontal" paddingInline=${2} paddingBlock=${3}>
@@ -1156,7 +1158,7 @@
               <${HStack} gap=${1} vAlign="center" hAlign="between">
                 <${Heading} level=${1}>Racquetball Tracker<//>
                 <${HStack} gap=${1}>
-                  ${tip('Google Sheet: reload or open', html`<${DropdownMenu} renderTrigger=${sheetButton} items=${sheetItems} menuWidth=${170} alignment="end" />`)}
+                  ${link('Google Sheet', 'table', SHEET)}
                   ${link('WhatsApp group', ['whatsapp', 'brands'], CHAT)}
                   ${link('This version on GitHub', ['github', 'brands'], /^[0-9a-f]{40}$/.test(COMMIT) ? `${REPO}/commit/${COMMIT}` : REPO)}
                 <//>
