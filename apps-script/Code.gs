@@ -10,17 +10,19 @@
  *       the sheet, by its name. `heads` has each tab's header row, and the tab has its rows under it, as
  *       the text the cells show. The page finds a column by its header, so columns can move. `rev` names
  *       that content. A new tab or column is sent as soon as it is added, with no change to this file.
- * POST  { rev, set: { Players: [[...]], Matches: [[...]] } } replaces the rows of those tabs and
- *       answers like GET. When the sheet no longer matches `rev`, because another phone or a
- *       person changed it first, nothing is written and the answer has `stale: true`.
+ * POST  { rev, set: { Players: [[...]], Matches: [[...]] } } replaces the rows under the header of each
+ *       tab named in `set`, any tab the sheet has, and answers like GET. When the sheet no longer
+ *       matches `rev`, because another phone or a person changed it first, nothing is written and the
+ *       answer has `stale: true`.
+ *
+ * Nothing here names a tab or a column, so a new tab, a new column, or a moved column needs no
+ * change to this file and no new deployment. Only a change to this file itself does.
  */
 
 /**
  * Ask Google for this one sheet only, not every sheet the account can open.
  * @OnlyCurrentDoc
  */
-
-const WRITE = ['Players', 'Matches'];
 
 function doGet() {
   return json_(read_());
@@ -33,7 +35,9 @@ function doPost(e) {
     const { rev, set } = JSON.parse(e.postData.contents);
     const now = read_();
     if (rev !== now.rev) return json_({ ...now, stale: true });
-    WRITE.filter((tab) => set[tab]).forEach((tab) => write_(tab, set[tab]));
+    const unknown = Object.keys(set).filter((name) => !tab_(name));
+    if (unknown.length) return json_({ ...now, error: `The sheet has no ${unknown.join(', ')} tab.` });
+    Object.entries(set).forEach(([name, rows]) => write_(name, rows));
     return json_(read_());
   } finally {
     lock.releaseLock();

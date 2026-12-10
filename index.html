@@ -373,10 +373,12 @@
         const missing = TABS.filter((tab) => !Array.isArray(data?.[tab]));
         if (missing.length) return { stop: true, list: missing.map((tab) => `The ${tab} tab is missing.`) };
         const heads = headsOf(data);
+        // A script deployed before it sent header rows: the columns are read in their old order, which can be wrong.
+        const old = data.heads ? [] : ['The sheet\'s script is out of date, so columns are read in their old order. Deploy apps-script/Code.gs again.'];
         const columns = TABS.flatMap((tab) => COLUMNS[tab].filter((name) => columnOf(heads[tab], name) < 0).map((name) => `The ${tab} tab has no ${name} column.`));
         const bad = data.Matches.flatMap((row, at) => (parseMatches([row], heads.Matches).length ? [] : [at + 2]));
         const empty = [!parsePlayers(data.Players, heads.Players).length && 'The Players tab has no players.', !Object.keys(pointTable(data.Scoring, heads.Scoring)).length && 'The Scoring tab has no points.'].filter(Boolean);
-        return { stop: empty.length > 0, list: [...columns, ...empty, ...(bad.length ? [`The Matches tab has rows the page cannot read and leaves out: ${bad.join(', ')}.`] : [])] };
+        return { stop: empty.length > 0, list: [...old, ...columns, ...empty, ...(bad.length ? [`The Matches tab has rows the page cannot read and leaves out: ${bad.join(', ')}.`] : [])] };
       };
       const NO_SCRIPT = 'This page has no script to write to the sheet, so changes cannot be saved.';
 
@@ -403,6 +405,7 @@
           const res = await (await fetch(API, { method: 'POST', body })).json();
           sync.rev = res.rev;
           if (res.stale) throw new Error(STALE);
+          if (res.error) throw new Error(res.error);
         });
         sync.queue = sent.catch(() => {});
         return sent;
