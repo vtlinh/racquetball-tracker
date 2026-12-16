@@ -311,7 +311,7 @@ const gameDay = (n, thursday = false) => new Date(Date.UTC(2026, 0, 7 + 7 * n + 
 const WEEKS = Array.from({ length: 200 }, (_, n) => n);
 const named = (list) => list.map((p) => p.name);
 
-test('each week starts one cuisine later, and places that share a cuisine take turns', () => {
+test('with no game day before, each week starts one cuisine later, and places that share a cuisine take turns', () => {
   // With no haters in the way, the pick is the first place of the week's order.
   const free = PLACES.map((p) => ({ ...p, haters: [] }));
   const picks = WEEKS.slice(0, 8).map((n) => dinner(free, EVERYONE, gameDay(n)).name);
@@ -363,22 +363,43 @@ test('a place whose haters are all out comes first, the one with the most haters
   }
 });
 
-test('no place comes up two game days running, so a rare place takes every other day while its haters stay out', () => {
+/** The places for a run of weekly game days from week `n`, each with the players `who[i]`, every day knowing the ones before it. */
+const run = (places, n, who) => {
+  const days = who.map((here, i) => ({ date: gameDay(n + i), here }));
+  return days.map((day, i) => dinner(places, day.here, day.date, [], days.slice(0, i)));
+};
+
+test('the cuisine that has waited longest takes the turn, and within it the place that has', () => {
+  const free = PLACES.map((p) => ({ ...p, haters: [] }));
+  for (const n of WEEKS.slice(0, 50)) {
+    const picks = run(free, n, Array(16).fill(EVERYONE));
+    // Four cuisines: each comes up once in any four game days running, so a cuisine returns every fourth.
+    picks.forEach((pick, i) => i >= 4 && assert.equal(pick.cuisine, picks[i - 4].cuisine));
+    assert.equal(new Set(picks.slice(0, 4).map((p) => p.cuisine)).size, 4);
+    // The two Korean places take turns, so each returns every eighth.
+    const korean = named(picks.filter((p) => p.cuisine === 'Korean'));
+    assert.equal(korean.length, 4);
+    assert.ok(korean[0] !== korean[1] && korean[0] === korean[2] && korean[1] === korean[3]);
+  }
+});
+
+test('a rare place is first when its haters are out, and then waits its turn while they stay out', () => {
   const OUT = ['Leo', 'Rick']; // Nate and Doug are both out, so ReBar is the rare chance.
-  for (const n of WEEKS) {
-    const days = [0, 1, 2, 3].map((i) => ({ date: gameDay(n + i), here: OUT }));
-    const picks = days.map((day, i) => dinner(PLACES, day.here, day.date, [], days.slice(0, i)).name);
-    assert.deepEqual([picks[0], picks[2]], ['ReBar', 'ReBar']);
-    assert.ok(picks[1] !== 'ReBar' && picks[3] !== 'ReBar');
-    // One day with both out, after days with everyone, still gets ReBar.
-    const usual = [0, 1, 2].map((i) => ({ date: gameDay(n + i), here: EVERYONE }));
-    assert.equal(dinner(PLACES, OUT, gameDay(n + 3), [], usual).name, 'ReBar');
+  for (const n of WEEKS.slice(0, 50)) {
+    const picks = named(run(PLACES, n, Array(12).fill(OUT)));
+    assert.equal(picks[0], 'ReBar');
+    // It never comes up two game days running, and it does come up again.
+    assert.ok(picks.every((name, i) => i === 0 || name !== picks[i - 1]));
+    assert.ok(picks.slice(1).includes('ReBar'));
+    // Having three times the pull, it still does not crowd the others out: every place gets a turn.
+    assert.equal(new Set(picks).size, PLACES.length);
+    // One day with both out, after days with everyone, gets ReBar.
+    assert.equal(named(run(PLACES, n, [EVERYONE, EVERYONE, EVERYONE, OUT])).at(-1), 'ReBar');
     // A Wednesday and the Thursday after it do not share a place when both are played.
     const wednesday = dinner(PLACES, EVERYONE, gameDay(n));
     assert.notEqual(dinner(PLACES, EVERYONE, gameDay(n, true), [], [{ date: gameDay(n), here: EVERYONE }]), wednesday);
     // With one place left, it comes up again.
-    const only = [PLACES[0]];
-    assert.equal(dinner(only, EVERYONE, gameDay(n + 1), [], [{ date: gameDay(n), here: EVERYONE }]), only[0]);
+    assert.equal(run([PLACES[0]], n, [EVERYONE, EVERYONE])[1], PLACES[0]);
   }
 });
 
