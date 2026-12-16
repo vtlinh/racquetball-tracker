@@ -325,7 +325,7 @@ test('each week starts one cuisine later, and places that share a cuisine take t
   assert.deepEqual([turns.Viva.length, turns.Lulu.length, turns.ReBar.length, turns.Obaltan.length, turns.Kalbi.length], [50, 50, 50, 25, 25]);
 });
 
-test('the pick depends only on the week, so a Wednesday and its Thursday agree', () => {
+test('with no game day before, a Wednesday and its Thursday share a place', () => {
   for (const n of WEEKS) {
     assert.deepEqual(named(dinnerOrder(PLACES, gameDay(n))), named(dinnerOrder(PLACES, gameDay(n, true))));
     assert.equal(named(dinnerOrder(PLACES, gameDay(n))).sort().join(), named(PLACES).sort().join());
@@ -360,6 +360,25 @@ test('a place whose haters are all out comes first, the one with the most haters
     assert.equal(dinner(PLACES, ['Leo', 'Nate'], date).name, 'Obaltan'); // Only Doug is out, and ReBar names Nate too.
     assert.equal(dinner(PLACES, ['Leo', 'Rick'], date, [PLACES[4]]).name, 'Obaltan'); // ReBar is shut.
     assert.notEqual(dinner(PLACES, ['Leo', 'Doug'], date).haters.length, 1);
+  }
+});
+
+test('no place comes up two game days running, so a rare place takes every other day while its haters stay out', () => {
+  const OUT = ['Leo', 'Rick']; // Nate and Doug are both out, so ReBar is the rare chance.
+  for (const n of WEEKS) {
+    const days = [0, 1, 2, 3].map((i) => ({ date: gameDay(n + i), here: OUT }));
+    const picks = days.map((day, i) => dinner(PLACES, day.here, day.date, [], days.slice(0, i)).name);
+    assert.deepEqual([picks[0], picks[2]], ['ReBar', 'ReBar']);
+    assert.ok(picks[1] !== 'ReBar' && picks[3] !== 'ReBar');
+    // One day with both out, after days with everyone, still gets ReBar.
+    const usual = [0, 1, 2].map((i) => ({ date: gameDay(n + i), here: EVERYONE }));
+    assert.equal(dinner(PLACES, OUT, gameDay(n + 3), [], usual).name, 'ReBar');
+    // A Wednesday and the Thursday after it do not share a place when both are played.
+    const wednesday = dinner(PLACES, EVERYONE, gameDay(n));
+    assert.notEqual(dinner(PLACES, EVERYONE, gameDay(n, true), [], [{ date: gameDay(n), here: EVERYONE }]), wednesday);
+    // With one place left, it comes up again.
+    const only = [PLACES[0]];
+    assert.equal(dinner(only, EVERYONE, gameDay(n + 1), [], [{ date: gameDay(n), here: EVERYONE }]), only[0]);
   }
 });
 

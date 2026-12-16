@@ -289,16 +289,27 @@
         });
       };
       /**
-       * The place for `date` with the players `here`. First the places a hater here rules out are left out.
-       * The places with the most haters, all of them out, come first: that is the rare chance to go there.
-       * They take turns by the week, and so do the places with fewer after them. The pick is the first of
-       * all those that is not in `shut`, so a place closing during the evening passes its turn to the next.
+       * The place for `date` with the players `here`, after `last`, the place of the game day before.
+       * First the places a hater here rules out are left out. The places with the most haters, all of
+       * them out, come first: that is the rare chance to go there. They take turns by the week, and so do
+       * the places with fewer after them. The pick is the first of all those that is not in `shut` and is
+       * not `last`, so no place comes up two game days running while there is another.
        */
-      const dinner = (places, here, date, shut = []) => {
+      const dinnerAfter = (places, here, date, shut, last) => {
         const options = places.filter((p) => isOpen(p, here));
         const counts = [...new Set(options.map((p) => p.haters.length))].sort((a, b) => b - a);
-        const order = counts.flatMap((count) => dinnerOrder(options.filter((p) => p.haters.length === count), date));
-        return order.find((p) => !shut.includes(p));
+        const order = counts.flatMap((count) => dinnerOrder(options.filter((p) => p.haters.length === count), date)).filter((p) => !shut.includes(p));
+        return order.find((p) => p !== last) ?? order[0];
+      };
+      /**
+       * The place for `date` with the players `here`, leaving out the places in `shut`. `earlier` is the
+       * game days before it, oldest first, each `{ date, here }` with who played. Each of them gets its
+       * place the same way, from the first on, and each place keeps the next day off it. Nothing records
+       * where the group ate: the Matches tab says who played, and that is enough to take turns.
+       */
+      const dinner = (places, here, date, shut = [], earlier = []) => {
+        const last = earlier.reduce((last, day) => dinnerAfter(places, day.here, day.date, [], last), undefined);
+        return dinnerAfter(places, here, date, shut, last);
       };
     </script>
 
@@ -807,14 +818,14 @@
        * among those that suit who is here and are open for at least another hour. A place that
        * someone here does not like, or that it is too late for, is red and dimmed.
        */
-      function Dinner({ places, here, date: today, isOpen: isShown, onOpenChange }) {
+      function Dinner({ places, here, date: today, earlier, isOpen: isShown, onOpenChange }) {
         const now = Date.now();
         const ids = places.filter(isPinned).map((p) => p.where);
         // Asked once for each place, when the dialog first opens, and not again until the page is reloaded.
         const once = { revalidateIfStale: false, revalidateOnFocus: false, revalidateOnReconnect: false };
         const { data: closing = {} } = useSWR(isShown && ids.length > 0 && ['closing', ids, today], closings, once);
         const shut = (place) => isShut(closing[place.where], now);
-        const pick = dinner(places, here, today, places.filter(shut));
+        const pick = dinner(places, here, today, places.filter(shut), earlier);
         const rank = (place) => (place === pick ? 0 : isOpen(place, here) && !shut(place) ? 1 : 2);
         const listed = [...places].sort((a, b) => rank(a) - rank(b));
         return html`
@@ -1087,6 +1098,8 @@
         // place. With nobody marked, it is whoever played today.
         const around = [...here, ...resting];
         const diners = around.length ? around : playersIn(dayMatches);
+        // The game days before today and who played on each, which keep a place from coming up twice running.
+        const gameDays = Object.keys(byDate).filter((d) => d < today).sort().map((date) => ({ date, here: playersIn(byDate[date]) }));
         // The balls on the Balls tab, and the one in play on this phone. A picked ball stays. In Cycle the ball changes at
         // every reshuffle and win. In Rainbow there is none: the court runs through every ball and a win logs no ball.
         const balls = parseBalls(data.Balls, heads.Balls);
@@ -1200,7 +1213,7 @@
               <${Lineup} roster=${roster} sides=${sides} bench=${bench} resting=${resting} stars=${awards(standings(dayMatches, table))} balls=${ball ? [ball] : balls} canEdit=${canEdit} onWin=${win} onState=${setState} onSit=${sitOut} />
               <${Stats} matches=${matches} table=${table} today=${today} canEdit=${canEdit} onInfo=${() => setNote(true)} onWinner=${setWinner} onDelete=${remove} />
               <${ScoreNote} table=${table} isOpen=${note} onOpenChange=${setNote} />
-              <${Dinner} places=${places} here=${diners} date=${today} isOpen=${meal} onOpenChange=${setMeal} />
+              <${Dinner} places=${places} here=${diners} date=${today} earlier=${gameDays} isOpen=${meal} onOpenChange=${setMeal} />
               <${AlertDialog} isOpen=${!!ask} onOpenChange=${(isOpen) => isOpen || setAsk(null)} title=${ask?.title ?? ''} description=${ask?.description}
                 actionLabel=${ask?.actionLabel ?? 'OK'} actionVariant=${ask?.actionVariant} onAction=${() => (ask.onAction(), setAsk(null))} />
             <//>
