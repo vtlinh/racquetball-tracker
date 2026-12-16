@@ -333,7 +333,7 @@
       // And its icon: a racquet, a chair, a recliner, and a crossed-out person.
       const ICONS = { Playing: ['racquet'], Watching: ['chair', 'duotone fa-regular'], Resting: ['person-seat-reclined'], Absent: ['user-slash'] };
       // A player's icon for a state. Nate is absent for a date, so his is an eggplant.
-      const stateIcon = (name, state) => (name === 'Nate' && state === 'Absent' ? '🍆' : fa(...ICONS[state]));
+      const stateIcon = (name, state) => (name === 'Nate' && state === 'Absent' ? html`<span aria-hidden="true">🍆</span>` : fa(...ICONS[state]));
       // Astryx has no brown card, so a resting player's orange card takes the theme's brown.
       const BROWN = { '--color-background-orange': 'color-mix(in srgb, var(--color-data-categorical-brown) 45%, transparent)' };
 
