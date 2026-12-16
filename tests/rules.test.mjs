@@ -5,8 +5,8 @@ import { test } from 'node:test';
 
 const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const block = /<script id="rules">([\s\S]*?)<\/script>/.exec(page)[1];
-const names = 'gameOf, parsePlayers, parseMatches, pointTable, parsePlaces, parseBalls, matchPoints, standings, awards, teamKey, split, plan, shuffled, halves, nextBall, objectors, dinner';
-const { gameOf, parsePlayers, parseMatches, pointTable, parsePlaces, parseBalls, matchPoints, standings, awards, teamKey, split, plan, shuffled, halves, nextBall, objectors, dinner } =
+const names = 'gameOf, parsePlayers, parseMatches, pointTable, parsePlaces, parseBalls, matchPoints, standings, awards, teamKey, split, plan, shuffled, halves, nextBall, objectors, dinnerOrder, dinner';
+const { gameOf, parsePlayers, parseMatches, pointTable, parsePlaces, parseBalls, matchPoints, standings, awards, teamKey, split, plan, shuffled, halves, nextBall, objectors, dinnerOrder, dinner } =
   new Function(`${block}; return { ${names} };`)();
 
 /** `A+B v C+D` as sides, and as a match that the side at `win` won. */
@@ -301,23 +301,85 @@ test('the group\'s balls stand in when the Balls tab is missing or empty', (t) =
 const PLACES = [
   { name: 'Viva', cuisine: 'Mexican', haters: [] },
   { name: 'Lulu', cuisine: 'Thai', haters: [] },
-  { name: 'Obaltan', cuisine: 'Korean', haters: [] },
+  { name: 'Obaltan', cuisine: 'Korean', haters: ['Doug'] },
   { name: 'Kalbi', cuisine: 'Korean', haters: [] },
   { name: 'ReBar', cuisine: 'Bar', haters: ['Nate', 'Doug'] },
 ];
-const WITH_NATE = ['Leo', 'Nate'];
-const after = (...days) => dinner(PLACES, days).name;
+const EVERYONE = ['Leo', 'Nate', 'Doug'];
+/** The Wednesday `n` weeks after 2026-01-07, and the Thursday after it with `thursday`. */
+const gameDay = (n, thursday = false) => new Date(Date.UTC(2026, 0, 7 + 7 * n + (thursday ? 1 : 0))).toISOString().slice(0, 10);
+const WEEKS = Array.from({ length: 200 }, (_, n) => n);
+const named = (list) => list.map((p) => p.name);
 
-test('each game day takes the next cuisine, and places that share a cuisine take turns', () => {
-  const picks = [1, 2, 3, 4, 5, 6].map((n) => after(...Array(n).fill(WITH_NATE)));
-  assert.deepEqual(picks, ['Viva', 'Lulu', 'Obaltan', 'Viva', 'Lulu', 'Kalbi']);
+test('each week starts one cuisine later, and places that share a cuisine take turns', () => {
+  // With no haters in the way, the pick is the first place of the week's order.
+  const free = PLACES.map((p) => ({ ...p, haters: [] }));
+  const picks = WEEKS.slice(0, 8).map((n) => dinner(free, EVERYONE, gameDay(n)).name);
+  const from = picks.indexOf('Viva');
+  const cycle = ['Viva', 'Lulu', picks[(from + 2) % 4], 'ReBar'];
+  assert.deepEqual(picks.slice(from, from + 4), cycle);
+  // The Korean places take turns, one each time the cuisine comes around.
+  assert.deepEqual(picks.filter((name) => ['Obaltan', 'Kalbi'].includes(name)).sort(), ['Kalbi', 'Obaltan']);
+  // Over many weeks every place gets the same number of turns for its cuisine.
+  const turns = Object.groupBy(WEEKS.map((n) => dinner(free, EVERYONE, gameDay(n)).name), (name) => name);
+  assert.deepEqual([turns.Viva.length, turns.Lulu.length, turns.ReBar.length, turns.Obaltan.length, turns.Kalbi.length], [50, 50, 50, 25, 25]);
 });
 
-test('a place with haters is an option only when everyone it names is out', () => {
-  const three = Array(3).fill(WITH_NATE);
-  assert.equal(after(...three, ['Leo', 'Rick']), 'ReBar');
-  assert.equal(after(...three, ['Leo', 'Doug']), 'Viva'); // Doug is named too.
-  assert.equal(after(...three, []), 'Viva'); // Nobody is checked in yet.
+test('with no game day before, a Wednesday and its Thursday share a place', () => {
+  for (const n of WEEKS) {
+    assert.deepEqual(named(dinnerOrder(PLACES, gameDay(n))), named(dinnerOrder(PLACES, gameDay(n, true))));
+    assert.equal(named(dinnerOrder(PLACES, gameDay(n))).sort().join(), named(PLACES).sort().join());
+    assert.equal(dinner(PLACES, EVERYONE, gameDay(n)), dinner(PLACES, EVERYONE, gameDay(n, true)));
+  }
+});
+
+test('a place someone here rules out takes no turn, and a shut one passes its turn to the next', () => {
+  const open = PLACES.filter((p) => !p.haters.length);
+  for (const n of WEEKS) {
+    const date = gameDay(n);
+    // Everyone is here: the two places with a hater are out, and the other three take the weeks in turn.
+    const order = dinnerOrder(open, date);
+    assert.equal(dinner(PLACES, EVERYONE, date), order[0]);
+    assert.equal(dinner(PLACES, EVERYONE, date, [order[0]]), order[1]);
+    // Nobody is checked in yet: every hater counts.
+    assert.equal(dinner(PLACES, [], date), order[0]);
+    assert.equal(dinner(PLACES, EVERYONE, date, PLACES), undefined);
+  }
+  // The cuisines left take one week each, so no place comes up two weeks running.
+  const picks = WEEKS.map((n) => dinner(PLACES, EVERYONE, gameDay(n)).name);
+  assert.ok(picks.every((name, n) => n === 0 || name !== picks[n - 1]));
+  const turns = Object.values(Object.groupBy(picks, (name) => name)).map((weeks) => weeks.length);
+  assert.equal(turns.length, 3);
+  assert.ok(Math.max(...turns) - Math.min(...turns) <= 1);
+});
+
+test('a place whose haters are all out comes first, the one with the most haters before the rest', () => {
+  for (const n of WEEKS) {
+    const date = gameDay(n);
+    assert.equal(dinner(PLACES, ['Leo', 'Rick'], date).name, 'ReBar'); // Nate and Doug are both out.
+    assert.equal(dinner(PLACES, ['Leo', 'Nate'], date).name, 'Obaltan'); // Only Doug is out, and ReBar names Nate too.
+    assert.equal(dinner(PLACES, ['Leo', 'Rick'], date, [PLACES[4]]).name, 'Obaltan'); // ReBar is shut.
+    assert.notEqual(dinner(PLACES, ['Leo', 'Doug'], date).haters.length, 1);
+  }
+});
+
+test('no place comes up two game days running, so a rare place takes every other day while its haters stay out', () => {
+  const OUT = ['Leo', 'Rick']; // Nate and Doug are both out, so ReBar is the rare chance.
+  for (const n of WEEKS) {
+    const days = [0, 1, 2, 3].map((i) => ({ date: gameDay(n + i), here: OUT }));
+    const picks = days.map((day, i) => dinner(PLACES, day.here, day.date, [], days.slice(0, i)).name);
+    assert.deepEqual([picks[0], picks[2]], ['ReBar', 'ReBar']);
+    assert.ok(picks[1] !== 'ReBar' && picks[3] !== 'ReBar');
+    // One day with both out, after days with everyone, still gets ReBar.
+    const usual = [0, 1, 2].map((i) => ({ date: gameDay(n + i), here: EVERYONE }));
+    assert.equal(dinner(PLACES, OUT, gameDay(n + 3), [], usual).name, 'ReBar');
+    // A Wednesday and the Thursday after it do not share a place when both are played.
+    const wednesday = dinner(PLACES, EVERYONE, gameDay(n));
+    assert.notEqual(dinner(PLACES, EVERYONE, gameDay(n, true), [], [{ date: gameDay(n), here: EVERYONE }]), wednesday);
+    // With one place left, it comes up again.
+    const only = [PLACES[0]];
+    assert.equal(dinner(only, EVERYONE, gameDay(n + 1), [], [{ date: gameDay(n), here: EVERYONE }]), only[0]);
+  }
 });
 
 test('only the players who are here rule a place out, and everyone it names until someone is checked in', () => {
