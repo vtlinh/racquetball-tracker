@@ -270,53 +270,38 @@
       /** A place is an option only when nobody here rules it out. */
       const isOpen = (place, here) => !objectors(place, here).length;
 
-      /** The week `date` (`YYYY-MM-DD`) is in, counted from 1970. A week starts on Monday, so a Wednesday and its Thursday share one. */
-      const weekOf = (date) => {
-        const [year, month, day] = date.split('-').map(Number);
-        return Math.floor((Date.UTC(year, month - 1, day) / 86400000 + 3) / 7);
+      /**
+       * A place's score for the players `here`, after `past`, the places of the game days before, oldest
+       * first. Below zero is no option: minus the number of its haters who are here. Otherwise it is how
+       * long the place has waited: the game days since its cuisine had a turn plus the game days since the
+       * place itself did, so a cuisine does not come straight back and neither does a place. One that never
+       * had a turn has waited one day more than there are. All of that counts once more for each hater: a
+       * place two players dislike is seldom an option, so when both are out its wait counts three times.
+       * The place of the last game day scores zero.
+       */
+      const dinnerScore = (place, here, past) => {
+        const against = objectors(place, here).length;
+        const wait = (same) => (past.some(same) ? past.length - 1 - past.findLastIndex(same) : past.length + 1);
+        return against ? -against : (wait((p) => p.cuisine === place.cuisine) + wait((p) => p === place)) * (1 + place.haters.length);
       };
       /**
-       * `places` in the order the week of `date` tries them. The cuisines are in tab order, and each week
-       * starts one cuisine later. Once the cuisines have all had a week, each starts one place later.
+       * Every place with its score for the players `here`, as `{ place, score }`, best first. A tie is in
+       * the order of the names. `earlier` is who played on each game day before, oldest first. Each of those
+       * days gets its place the same way, from the first on, as if the group always went to the best one.
+       * Nothing records where the group ate: the Matches tab says who played, and that is enough.
        */
-      const dinnerOrder = (places, date) => {
-        const cuisines = [...new Set(places.map((p) => p.cuisine))];
-        const week = weekOf(date);
-        const round = Math.floor(week / cuisines.length);
-        return cuisines.flatMap((_, i) => {
-          const group = places.filter((p) => p.cuisine === cuisines[(week + i) % cuisines.length]);
-          return group.map((_, j) => group[(round + j) % group.length]);
-        });
+      const dinnerRanking = (places, here, earlier = []) => {
+        const name = (ranked) => ranked.place.name.toLowerCase();
+        const rank = (here, past) =>
+          places.map((place) => ({ place, score: dinnerScore(place, here, past) })).sort((a, b) => b.score - a.score || (name(a) < name(b) ? -1 : name(a) > name(b) ? 1 : 0));
+        const past = earlier.reduce((past, players) => {
+          const [best] = rank(players, past);
+          return best?.score >= 0 ? [...past, best.place] : past;
+        }, []);
+        return rank(here, past);
       };
-      /**
-       * The place for `date` with the players `here`, after `past`, the places of the game days before,
-       * oldest first. The places a hater here rules out are left out, and then those in `shut`. The cuisine that
-       * has waited longest takes the turn, and within it the place that has waited longest. A wait is the
-       * number of game days since the last turn, and it counts once more for each hater: a place two players
-       * dislike is seldom an option, so when both are out its wait counts three times. A tie goes to more
-       * haters, and then to the week's order.
-       */
-      const dinnerAfter = (places, here, date, shut, past) => {
-        const options = dinnerOrder(places.filter((p) => isOpen(p, here)), date).filter((p) => !shut.includes(p));
-        // Game days since a place like this had the turn. One that never had it has waited through them all.
-        const wait = (same) => past.length - 1 - past.findLastIndex(same);
-        const first = (list, waited) => {
-          const due = (p) => waited(p) * (1 + p.haters.length);
-          return [...list].sort((a, b) => due(b) - due(a) || b.haters.length - a.haters.length)[0];
-        };
-        const cuisine = first(options, (p) => wait((q) => q.cuisine === p.cuisine))?.cuisine;
-        return first(options.filter((p) => p.cuisine === cuisine), (p) => wait((q) => q === p));
-      };
-      /**
-       * The place for `date` with the players `here`, leaving out the places in `shut`. `earlier` is the
-       * game days before it, oldest first, each `{ date, here }` with who played. Each of them gets its
-       * place the same way, from the first on, and those places are the turns already taken. Nothing records
-       * where the group ate: the Matches tab says who played, and that is enough to take turns.
-       */
-      const dinner = (places, here, date, shut = [], earlier = []) => {
-        const past = earlier.reduce((past, day) => [...past, dinnerAfter(places, day.here, day.date, [], past)].filter(Boolean), []);
-        return dinnerAfter(places, here, date, shut, past);
-      };
+      /** The place for the players `here`: the best one in the ranking that is an option and is not in `shut`. */
+      const dinner = (places, here, shut = [], earlier = []) => dinnerRanking(places, here, earlier).find((ranked) => ranked.score >= 0 && !shut.includes(ranked.place))?.place;
     </script>
 
     <script type="module">
@@ -820,8 +805,8 @@
       }
 
       /**
-       * Where to eat: every restaurant on the sheet, with tonight's pick in green. The pick is this week's place
-       * among those that suit who is here and are open for at least another hour. A place that
+       * Where to eat: every restaurant on the sheet, best score first, with tonight's pick in green. The pick is the
+       * best of those that suit who is here and are open for at least another hour. A place that
        * someone here does not like, or that it is too late for, is red and dimmed.
        */
       function Dinner({ places, here, date: today, earlier, isOpen: isShown, onOpenChange }) {
@@ -831,9 +816,10 @@
         const once = { revalidateIfStale: false, revalidateOnFocus: false, revalidateOnReconnect: false };
         const { data: closing = {} } = useSWR(isShown && ids.length > 0 && ['closing', ids, today], closings, once);
         const shut = (place) => isShut(closing[place.where], now);
-        const pick = dinner(places, here, today, places.filter(shut), earlier);
+        const pick = dinner(places, here, places.filter(shut), earlier);
         const rank = (place) => (place === pick ? 0 : isOpen(place, here) && !shut(place) ? 1 : 2);
-        const listed = [...places].sort((a, b) => rank(a) - rank(b));
+        // Best score first within the options, and within the places that are out.
+        const listed = dinnerRanking(places, here, earlier).map((ranked) => ranked.place).sort((a, b) => rank(a) - rank(b));
         return html`
           <${Dialog} isOpen=${isShown} onOpenChange=${onOpenChange} purpose="info" maxHeight="95dvh">
             <${DialogHeader} title="Dinner Tonight" onOpenChange=${onOpenChange} />
@@ -1104,8 +1090,8 @@
         // place. With nobody marked, it is whoever played today.
         const around = [...here, ...resting];
         const diners = around.length ? around : playersIn(dayMatches);
-        // The game days before today and who played on each, which keep a place from coming up twice running.
-        const gameDays = Object.keys(byDate).filter((d) => d < today).sort().map((date) => ({ date, here: playersIn(byDate[date]) }));
+        // Who played on each game day before today, oldest first: the turns the dinner places have already had.
+        const gameDays = Object.keys(byDate).filter((d) => d < today).sort().map((date) => playersIn(byDate[date]));
         // The balls on the Balls tab, and the one in play on this phone. A picked ball stays. In Cycle the ball changes at
         // every reshuffle and win. In Rainbow there is none: the court runs through every ball and a win logs no ball.
         const balls = parseBalls(data.Balls, heads.Balls);
