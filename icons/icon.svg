@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#2a3b57"/>
+  <g transform="translate(-14 14) rotate(-40 256 256)">
+    <defs><clipPath id="h"><ellipse cx="256" cy="200" rx="88" ry="112"/></clipPath></defs>
+    <g clip-path="url(#h)" stroke="#a8c4ff" stroke-width="7" opacity="0.55">
+      <path d="M190 80V320M223 80V320M256 80V320M289 80V320M322 80V320M150 130H362M150 163H362M150 196H362M150 229H362M150 262H362M150 295H362"/>
+    </g>
+    <ellipse cx="256" cy="200" rx="88" ry="112" fill="none" stroke="#a8c4ff" stroke-width="22"/>
+    <path d="M232 306 L246 340 L266 340 L280 306" fill="#a8c4ff"/>
+    <rect x="240" y="334" width="32" height="96" rx="14" fill="#a8c4ff"/>
+  </g>
+  <circle cx="370" cy="150" r="36" fill="#5b8def"/>
+  <circle cx="358" cy="138" r="11" fill="#ffffff" opacity="0.45"/>
+</svg>
