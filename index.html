@@ -332,6 +332,8 @@
       const STATES = { Playing: 'blue', Watching: 'purple', Resting: 'orange', Absent: 'gray' };
       // And its icon: a racquet, a chair, a recliner, and a crossed-out person.
       const ICONS = { Playing: ['racquet'], Watching: ['chair', 'duotone fa-regular'], Resting: ['person-seat-reclined'], Absent: ['user-slash'] };
+      // A player's icon for a state. Nate is absent for a date, so his is an eggplant.
+      const stateIcon = (name, state) => (name === 'Nate' && state === 'Absent' ? '🍆' : fa(...ICONS[state]));
       // Astryx has no brown card, so a resting player's orange card takes the theme's brown.
       const BROWN = { '--color-background-orange': 'color-mix(in srgb, var(--color-data-categorical-brown) 45%, transparent)' };
 
@@ -665,7 +667,7 @@
                     const card = html`
                       <${Card} variant=${STATES[state]} padding=${1.5} width=${width} height=${36}>
                         <${HStack} gap=${1} vAlign="center" hAlign="center" height="100%">
-                          ${fa(...ICONS[state])}
+                          ${stateIcon(name, state)}
                           <${Text} size="sm" weight=${state === 'Playing' ? 'bold' : 'normal'} hasStrikethrough=${state === 'Absent'} textWrap="nowrap">
                             ${state === 'Resting' ? html`<em>${text}</em>` : text}
                           <//>
@@ -674,7 +676,7 @@
                     `;
                     const items = Object.keys(STATES).map((label) => ({
                       label,
-                      icon: fa(...ICONS[label]),
+                      icon: stateIcon(name, label),
                       endContent: state === label && fa('check'),
                       onClick: () => state !== label && onState(name, label),
                     }));
