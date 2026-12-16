@@ -270,17 +270,35 @@
       /** A place is an option only when nobody here rules it out. */
       const isOpen = (place, here) => !objectors(place, here).length;
 
+      /** The week `date` (`YYYY-MM-DD`) is in, counted from 1970. A week starts on Monday, so a Wednesday and its Thursday share one. */
+      const weekOf = (date) => {
+        const [year, month, day] = date.split('-').map(Number);
+        return Math.floor((Date.UTC(year, month - 1, day) / 86400000 + 3) / 7);
+      };
       /**
-       * The place for the last of `days`, a list of who was there on each game day. First the places
-       * that a hater rules out tonight are left out. Then each game day takes the next cuisine
-       * of the places that are left, in tab order, and places that share a cuisine take turns.
+       * `places` in the order the week of `date` tries them. The cuisines are in tab order, and each week
+       * starts one cuisine later. Once the cuisines have all had a week, each starts one place later.
        */
-      const dinner = (places, days) => {
-        const open = places.filter((p) => isOpen(p, days.at(-1) ?? []));
-        const cuisines = [...new Set(open.map((p) => p.cuisine))];
-        const turn = days.length - 1;
-        const choices = open.filter((p) => p.cuisine === cuisines[turn % cuisines.length]);
-        return choices[Math.floor(turn / cuisines.length) % choices.length];
+      const dinnerOrder = (places, date) => {
+        const cuisines = [...new Set(places.map((p) => p.cuisine))];
+        const week = weekOf(date);
+        const round = Math.floor(week / cuisines.length);
+        return cuisines.flatMap((_, i) => {
+          const group = places.filter((p) => p.cuisine === cuisines[(week + i) % cuisines.length]);
+          return group.map((_, j) => group[(round + j) % group.length]);
+        });
+      };
+      /**
+       * The place for `date` with the players `here`. First the places a hater here rules out are left out.
+       * The places with the most haters, all of them out, come first: that is the rare chance to go there.
+       * They take turns by the week, and so do the places with fewer after them. The pick is the first of
+       * all those that is not in `shut`, so a place closing during the evening passes its turn to the next.
+       */
+      const dinner = (places, here, date, shut = []) => {
+        const options = places.filter((p) => isOpen(p, here));
+        const counts = [...new Set(options.map((p) => p.haters.length))].sort((a, b) => b - a);
+        const order = counts.flatMap((count) => dinnerOrder(options.filter((p) => p.haters.length === count), date));
+        return order.find((p) => !shut.includes(p));
       };
     </script>
 
@@ -785,20 +803,18 @@
       }
 
       /**
-       * Where to eat: every restaurant on the sheet, with tonight's pick in green. The pick is the next cuisine in the
-       * rotation among the places that suit who is here and are open for at least another hour. A place that
+       * Where to eat: every restaurant on the sheet, with tonight's pick in green. The pick is this week's place
+       * among those that suit who is here and are open for at least another hour. A place that
        * someone here does not like, or that it is too late for, is red and dimmed.
        */
-      function Dinner({ places, days, isOpen: isShown, onOpenChange }) {
-        const here = days.at(-1) ?? [];
+      function Dinner({ places, here, date: today, isOpen: isShown, onOpenChange }) {
         const now = Date.now();
         const ids = places.filter(isPinned).map((p) => p.where);
         // Asked once for each place, when the dialog first opens, and not again until the page is reloaded.
         const once = { revalidateIfStale: false, revalidateOnFocus: false, revalidateOnReconnect: false };
-        const today = DateTime.now().setZone(ZONE).toISODate();
         const { data: closing = {} } = useSWR(isShown && ids.length > 0 && ['closing', ids, today], closings, once);
         const shut = (place) => isShut(closing[place.where], now);
-        const pick = dinner(places.filter((p) => !shut(p)), days);
+        const pick = dinner(places, here, today, places.filter(shut));
         const rank = (place) => (place === pick ? 0 : isOpen(place, here) && !shut(place) ? 1 : 2);
         const listed = [...places].sort((a, b) => rank(a) - rank(b));
         return html`
@@ -1067,11 +1083,10 @@
         const here = [...sides.flat(), ...bench];
         const byDate = groupBy(matches, 'date');
         const dayMatches = byDate[today] ?? [];
-        // Who was there on each game day. Today it is whoever is present or resting now, so marking someone
-        // absent can change the place. An earlier day, or today with nobody marked, is whoever played.
+        // Who dinner is for: whoever is present or resting now, so marking someone absent can change the
+        // place. With nobody marked, it is whoever played today.
         const around = [...here, ...resting];
-        const earlier = Object.keys(byDate).filter((d) => d < today).sort();
-        const attendance = [...earlier.map((d) => playersIn(byDate[d])), around.length ? around : playersIn(dayMatches)];
+        const diners = around.length ? around : playersIn(dayMatches);
         // The balls on the Balls tab, and the one in play on this phone. A picked ball stays. In Cycle the ball changes at
         // every reshuffle and win. In Rainbow there is none: the court runs through every ball and a win logs no ball.
         const balls = parseBalls(data.Balls, heads.Balls);
@@ -1185,7 +1200,7 @@
               <${Lineup} roster=${roster} sides=${sides} bench=${bench} resting=${resting} stars=${awards(standings(dayMatches, table))} balls=${ball ? [ball] : balls} canEdit=${canEdit} onWin=${win} onState=${setState} onSit=${sitOut} />
               <${Stats} matches=${matches} table=${table} today=${today} canEdit=${canEdit} onInfo=${() => setNote(true)} onWinner=${setWinner} onDelete=${remove} />
               <${ScoreNote} table=${table} isOpen=${note} onOpenChange=${setNote} />
-              <${Dinner} places=${places} days=${attendance} isOpen=${meal} onOpenChange=${setMeal} />
+              <${Dinner} places=${places} here=${diners} date=${today} isOpen=${meal} onOpenChange=${setMeal} />
               <${AlertDialog} isOpen=${!!ask} onOpenChange=${(isOpen) => isOpen || setAsk(null)} title=${ask?.title ?? ''} description=${ask?.description}
                 actionLabel=${ask?.actionLabel ?? 'OK'} actionVariant=${ask?.actionVariant} onAction=${() => (ask.onAction(), setAsk(null))} />
             <//>
