@@ -378,6 +378,10 @@
       // cannot save a change. `?api=<url>` uses another script, and `?api=` none.
       const API_URL = 'https://script.google.com/macros/s/AKfycbwq6QOk-F4Cn1qapiqClxm1sOBKmw4ZDZi9WlcHpXFjxBq-c6iOQjGzigazEJLyDif3JA/exec';
       const API = new URLSearchParams(location.search).get('api') ?? API_URL;
+      // The page opened with `?readonly`, as linh.vu links to it, is read-only with no button to leave that mode and
+      // none for the sheet, which anyone with its link can edit. It is never stored, so the same phone can still make
+      // changes at the plain address.
+      const READ_ONLY = new URLSearchParams(location.search).has('readonly');
       // Google answers for a tab that does not exist with the first tab, so a tab counts only when it has its first column.
       const tab = async (name) => (([head = [], ...rows]) => (columnOf(head, COLUMNS[name][0]) >= 0 ? { head, rows } : undefined))(await csv(name));
       /** The sheet as the script sends it: `{ rev, heads: { Players: [...] }, Players: [[...]], ... }`, each tab's rows under its header row. */
@@ -1070,7 +1074,7 @@
         const wrong = faults(data);
         const fault = wrong.list.length > 0 && html`<${Banner} status="error" icon=${fa('triangle-exclamation')} title="The sheet is not as expected" description=${wrong.list.join(' ')} />`;
         if (wrong.stop) return fault;
-        const canEdit = !locked;
+        const canEdit = !READ_ONLY && !locked;
         const heads = headsOf(data);
         const matches = parseMatches(data.Matches, heads.Matches);
         const table = pointTable(data.Scoring, heads.Scoring);
@@ -1184,7 +1188,7 @@
               <${HStack} gap=${1} vAlign="center" hAlign="between">
                 <${Heading} level=${1}>Racquetball Tracker<//>
                 <${HStack} gap=${1}>
-                  ${link('Google Sheet', 'table', SHEET)}
+                  ${!READ_ONLY && link('Google Sheet', 'table', SHEET)}
                   ${link('WhatsApp group', ['whatsapp', 'brands'], CHAT)}
                   ${link('This version on GitHub', ['github', 'brands'], /^[0-9a-f]{40}$/.test(COMMIT) ? `${REPO}/commit/${COMMIT}` : REPO)}
                 <//>
@@ -1195,7 +1199,7 @@
                 <${HStack} gap=${1}>
                   ${canEdit && tip(`Ball: ${mode === 'Cycle' ? `${ball}, cycling` : mode}. Tap to change.`, html`<${DropdownMenu} renderTrigger=${ballButton} items=${ballItems} menuWidth=${170} menuMaxHeight=${44 * ballItems.length + 16} alignment="end" />`)}
                   ${canEdit && button('Reshuffle teams', 'shuffle', { isDisabled: here.length < 4, onClick: reshuffle })}
-                  ${button(canEdit ? 'Switch to read only' : 'Allow changes', 'eye', { onClick: toggleLock })}
+                  ${!READ_ONLY && button(canEdit ? 'Switch to read only' : 'Allow changes', 'eye', { onClick: toggleLock })}
                 <//>
               <//>
 
