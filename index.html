@@ -379,7 +379,7 @@
       const API_URL = 'https://script.google.com/macros/s/AKfycbwq6QOk-F4Cn1qapiqClxm1sOBKmw4ZDZi9WlcHpXFjxBq-c6iOQjGzigazEJLyDif3JA/exec';
       const API = new URLSearchParams(location.search).get('api') ?? API_URL;
       // The page opened with `?readonly`, as linh.vu links to it, is read-only with no button to leave that mode and
-      // none for the sheet, which anyone with its link can edit. It is never stored, so the same phone can still make
+      // none for the sheet, which anyone with its link can edit, or the WhatsApp group, which is for players. It is never stored, so the same phone can still make
       // changes at the plain address.
       const READ_ONLY = new URLSearchParams(location.search).has('readonly');
       // Google answers for a tab that does not exist with the first tab, so a tab counts only when it has its first column.
@@ -1189,7 +1189,7 @@
                 <${Heading} level=${1}>Racquetball Tracker<//>
                 <${HStack} gap=${1}>
                   ${!READ_ONLY && link('Google Sheet', 'table', SHEET)}
-                  ${link('WhatsApp group', ['whatsapp', 'brands'], CHAT)}
+                  ${!READ_ONLY && link('WhatsApp group', ['whatsapp', 'brands'], CHAT)}
                   ${link('This version on GitHub', ['github', 'brands'], /^[0-9a-f]{40}$/.test(COMMIT) ? `${REPO}/commit/${COMMIT}` : REPO)}
                 <//>
               <//>
